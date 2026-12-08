@@ -10,7 +10,7 @@ Alternatively, you can set the `CONTROL_CONFIG` environment variable with the ab
 
 ## Example
 
-The control plane comes with its own [Helm chart](installation.md#kubernetes). All configuration is documented with both the TOML and chart examples, and follow similar hierarchy, e.g.:
+The control plane comes with its own [Helm chart](installation.md#kubernetes). All configuration is documented with both the TOML and chart examples, and follows a similar hierarchy, e.g.:
 
 === "control.toml"
 
@@ -364,7 +364,7 @@ The following settings configure the control plane's AWS RDS (Relational Databas
 
 ### `refresh_interval_secs` { #rds_refresh_interval_secs }
 
-How often to poll the AWS RDS API to fetch list of RDS clusters and instances, in seconds.
+How often to poll the AWS RDS API to fetch a list of RDS clusters and instances, in seconds.
 
 Default: **`60`**
 
@@ -541,7 +541,7 @@ Default: **`1_000`**
 
 ### `query_plans_limit`
 
-Maximum number of query plans to keep in the control plane per deployment. This allows to check for [query plan](../plans.md) flips over time.
+Maximum number of query plans to keep in the control plane per deployment. This allows you to check for [query plan](../plans.md) flips over time.
 
 Set to `0` to disable query plan storage.
 

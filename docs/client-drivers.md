@@ -15,6 +15,7 @@ Some drivers have known compatibility or performance issues, [documented below](
 | `psycopg` (Python)      | :material-check-circle-outline: | None.                                                                                                      |
 | `psycopg2` (Python)     | :material-check-circle-outline: | Fully compatible but has some [performance constraints](#psycopg2).                                        |
 | `asyncpg` (Python)      | :material-check-circle-outline: | None.                                                                                                      |
+| Django (Python)         | :material-check-circle-outline: | `QuerySet.iterator()` needs a [setting](#django) in transaction mode.                                      |
 | `ruby-pg` (Ruby)        | :material-check-circle-outline: | None.                                                                                                      |
 | `node-postgres` (Node)  | :material-check-circle-outline: | None.                                                                                                      |
 | Postgres.js (Node)      | :material-check-circle-outline: | None.                                                                                                      |
@@ -32,6 +33,32 @@ Some drivers have known compatibility or performance issues, [documented below](
 ## Known issues
 
 Some PostgreSQL client drivers have some performance or compatibility issues with PgDog. Most of them are only relevant if you're using [load balancing](features/load-balancer/index.md) or [sharding](features/sharding/index.md).
+
+### Django
+
+Django uses a server-side cursor for [`QuerySet.iterator()`](https://docs.djangoproject.com/en/stable/ref/models/querysets/#iterator). In autocommit mode, which is the Django default, the cursor is declared `WITH HOLD` and stays open on the server connection that created it. In transaction mode, PgDog can send the next `FETCH` to a different server connection, where the cursor doesn't exist:
+
+```
+django.db.utils.ProgrammingError: cursor "_django_curs_..._sync_1" does not exist
+```
+
+This only happens when other clients use the pool at the same time, so it's easy to miss in development. Until [#1889](https://github.com/pgdogdev/pgdog/issues/1889) is fixed, use one of these:
+
+- Disable server-side cursors, which is what Django [recommends](https://docs.djangoproject.com/en/stable/ref/databases/#transaction-pooling-server-side-cursors) for transaction poolers:
+
+    ```python
+    DATABASES = {
+        "default": {
+            # ...
+            "DISABLE_SERVER_SIDE_CURSORS": True,
+        }
+    }
+    ```
+
+- Wrap the loop in `transaction.atomic()`. The cursor is then not declared `WITH HOLD`, and PgDog keeps the client on one server connection until the transaction ends.
+- Use a separate user in [session mode](features/connection-pooler/session-mode.md) for the code that calls `iterator()`.
+
+All three are tested in [`integration/python/test_django.py`](https://github.com/pgdogdev/pgdog/blob/main/integration/python/test_django.py).
 
 ### JDBC
 

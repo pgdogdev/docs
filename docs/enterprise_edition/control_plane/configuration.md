@@ -179,7 +179,7 @@ List of GitHub organizations allowed to authenticate to the control plane. When 
 
     If no allowed orgs are configured, GitHub authentication will be disabled. Make sure to configure at least one organization before deploying to production.
 
-Default: **`[]`** (no restrictions)
+Default: **`empty`** (no restrictions)
 
 ### Example
 
@@ -232,7 +232,7 @@ Google Workspace domains allowed to authenticate to the control plane. Both the 
 
     Configure at least one domain to enable Google sign-in. If none are configured, Google auth will be disabled.
 
-Default: **`[]`** (Google auth disabled)
+Default: **`empty`** (Google auth disabled)
 
 ### Example
 
@@ -336,7 +336,7 @@ Default: **`false`** (disabled)
 
 Allowed MCP Bearer tokens. Tokens can be configured here or in the control plane UI.
 
-Default: **`[]`** (none, disabled)
+Default: **`empty`** (none, disabled)
 
 ### Example
 
@@ -405,7 +405,7 @@ Default: **`{}`**
 
 List of namespaces that the control plane should monitor for changes and scan for PgDog deployments. When not set, the control plane will monitor all namespaces.
 
-Default: **`[]`** (all namespaces)
+Default: **`empty`** (all namespaces)
 
 ### `refresh_interval_secs` { #kube_refresh_interval_secs }
 
@@ -489,208 +489,364 @@ Default: **`60`** (60 seconds)
 
 ## Internals
 
-The following settings configure the control plane internal processes. They typically don't need to be changed.
+The following settings configure the control plane internal processes and limits. They typically don't need to be changed.
 
 ### `tick_secs`
 
-Seconds between checks for stale and expired instances.
+How often, in seconds, the control plane internal state machine scans the world to calculate the state of each component. This doesn't fetch any new information from external APIs (e.g., RDS API, Kube API) and only uses already fetched and cached data.
 
-Default: **`1`**
+Default: **`1`** (every second)
 
 ### `stale_after_secs`
 
-Seconds without a report before an instance is marked stale.
+How long to wait, in seconds, for a PgDog instance to report its status before it's marked as stale.
 
-Default: **`5`**
+Default: **`5`** (5 seconds)
 
 ### `evict_after_secs`
 
-Seconds without a report before an instance is removed from the store.
+After how long (in seconds) to remove a PgDog instance from the control plane internal store after it hasn't received any dat from it. This is used to clean up any instances that didn't shut down gracefully.
 
-Default: **`60`**
+Default: **`60`** (1 minute)
 
 ### `process_notify_interval_secs`
 
-Seconds between process-count updates sent to running PgDog instances.
+How often to send the current number of running processes in a PgDog deployment to each instance. PgDog instances use this information to [autoscale](autoscaling.md) their connection pools.
 
-Default: **`60`**
+Default: **`60`** (every minute)
 
 ### `metrics_retention_secs`
 
-Seconds to keep real-time metrics for each instance.
+How many seconds of metrics reported by each PgDog instance to keep in the control plane memory. These metrics are displayed in the control plane dashboard and are used for [alerts](alerts.md).
+
+Reduce this setting if the control plane is using too much memory (RAM).
+
+!!! note "QoS metrics"
+
+    This setting applies to [QoS](../qos.md) (Quality of Service) metrics as well. If a PgDog deployment is reporting a large number of QoS metrics, the control plane may start using a lot of memory.
 
 Default: **`300`** (5 minutes)
 
 ### `historical_metrics_retention_secs`
 
-Seconds to keep one-minute metrics, including QoS.
+How long to keep historical metrics in 1-minute aggregates. These metrics are shown in the control plane dashboard. This setting applies to [Qos](../qos.md) metrics as well.
 
 Default: **`172_800`** (48 hours)
 
 ### `query_history_limit`
 
-Maximum distinct query texts to keep per deployment.
+Maximum number of unique queries to keep in memory to power [Query Plans](../plans.md). The query text is normalized, so queries with different parameters are not duplicated.
 
 Default: **`1_000`**
 
 ### `query_plans_limit`
 
-Maximum query plans to keep per deployment. Set to `0` to disable storage.
+Maximum number of query plans to keep in the control plane per deployment. This allows to check for [query plan](../plans.md) flips over time.
+
+Set to `0` to disable query plan storage.
 
 Default: **`100`**
 
 ### `slow_queries_threshold`
 
-Minimum query duration in milliseconds to classify a query as slow.
+Query runtime threshold, in milliseconds, which classifies queries as slow. Slow queries are shown in the dashboard and can trigger automatic [alerts](alerts.md).
 
 Default: **`5_000`** (5 seconds)
 
+### Example
+
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [store]
+    tick_secs = 1
+    stale_after_secs = 10
+    evict_after_secs = 120
+    process_notify_interval_secs = 60
+    metrics_retention_secs = 600
+    historical_metrics_retention_secs = 86400
+    query_history_limit = 1000
+    query_plans_limit = 50
+    slow_queries_threshold = 2000
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    control:
+      config:
+        store:
+          tick_secs: 1
+          stale_after_secs: 10
+          evict_after_secs: 120
+          process_notify_interval_secs: 60
+          metrics_retention_secs: 600
+          historical_metrics_retention_secs: 86400
+          query_history_limit: 1000
+          query_plans_limit: 50
+          slow_queries_threshold: 2000
+    ```
+
+## Automatic configuration reloading
+
+The control plane can trigger automatic configuration reloading across PgDog deployments when configuration files change.
+
 ### `autoreload`
 
-Reload changed configuration `immediately` per instance or `in_sync` once every instance reports a change.
+Automatically reload `pgdog.toml` and `users.toml` [configuration](../../configuration/index.md) files when they change.
+
+Acceptable options:
+
+- `immediately`
+- `in_sync`
+
+When set to `immediately`, the configuration is reloaded as soon as its detected by each PgDog instance. When set to `in_sync`, the configuration is reloaded once _all_ PgDog instances belonging to the same deployment report a configuration change.
 
 Default: **none** (disabled)
 
-## `[autoscaling]`
+### Example
+
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [store]
+    autoreload = "in_sync"
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    control:
+      config:
+        store:
+          autoreload: in_sync
+    ```
+
+## Connection pool autoscaling
+
+Enable/disable connection pool [autoscaling](autoscaling.md).
 
 ### `pool_size`
 
-Divide configured pool sizes across the PgDog processes in each deployment.
+Scale the `pool_size`, `min_pool_size` and `default_pool_size` settings across all PgDog processes against a global maximum of server connections across all pods.
 
-Default: **`false`**
+Default: **`false`** (disabled)
 
-## `[helm]`
+### Example
 
-### `chart`
+=== "control.toml"
 
-Chart used to install or upgrade PgDog deployments.
+    ```toml title="control.toml"
+    [autoscaling]
+    pool_size = true
+    ```
 
-Default: **`pgdog`**
+=== "Helm chart"
 
-### `repo`
+    ```yaml title="values.yaml"
+    control:
+      config:
+        autoscaling:
+          pool_size: true
+    ```
 
-Local Helm repository name for the PgDog chart.
+## Raft
 
-Default: **`pgdogdev`**
+This section configures [high availability](ha.md), powered by Raft.
 
-### `repo_url`
-
-Helm repository URL registered at startup.
-
-Default: **`https://helm.pgdog.dev`**
-
-## `[raft]`
-
-This section enables [high availability](ha.md). In Helm, `raft.enabled: true` configures three members and their storage.
+If using our [Helm chart](installation.md#kubernetes), all the following settings are configured automatically.
 
 ### `token`
 
-Shared token for Raft peer requests. Use printable ASCII characters without spaces.
+Authentication token used by the Raft peers to talk to each other. Requests without this token will be denied, protecting Raft endpoints from external/accidental misuse.
 
-Default: **`RAFT_TOKEN`** (required when Raft is enabled). Helm generates a token if omitted.
+The token can also be configured via the `RAFT_TOKEN` environment variable.
+
+Default: **none** (required)
 
 ### `storage_path`
 
-Path to this node's durable Raft database.
+Path to the file used for storing the Raft state on each control plane node. PgDog is using ReDB under the hood, so the file should (but doesn't have to) end with the `.redb` extension, e.g.: `/var/lib/pgdog-control/raft.redb`.
 
-Default: **`raft.redb`** (under `raft.persistence.mountPath` in Helm)
+Default: **`raft.redb`** (`raft.redb` in `$PWD`)
 
 ### `cluster_name`
 
-Name shared by all nodes in the Raft cluster.
+Name of the Raft cluster. Must be the same on all control plane nodes that belong to the same deployment.
 
-Default: **`control2`** (Helm release name in the chart)
+Default: **`control2`**
 
-### `sequence_cache_size`
+### Raft members
 
-Number of values reserved per sequence in each Raft write. Must be positive.
+This setting configures the Raft peers, including their unique IDs and network addresses.
 
-Default: **`1_000`**
+#### `id`
 
-## `[[raft.members]]`
+Unique ID for the Raft node. This can also be set via the `RAFT_NODE_ID` environment variable.
 
-List each initial cluster member once. All nodes use the same list at bootstrap.
-
-### `id`
-
-Unique numeric node ID. Set `RAFT_NODE_ID` to the local member's ID.
-
-Default: **required per member**
+Default: **none** (required)
 
 ### `address`
 
-Address peers use to reach this member, for example `http://control-0:8080`.
+Address Raft peers use to reach this member, for example `http://10.0.0.1:8080`. These must be static or must be updated when the control plane nodes are redeployed.
 
-Default: **required per member**
+Default: **none** (required)
 
-## `[alerts]`
+### Example
 
-Alerts require an incident.io integration and at least one configured threshold.
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [raft]
+    cluster_name = "pgdog"
+    storage_path = "/var/lib/pgdog-control/raft/raft.redb"
+
+    [[raft.members]]
+    id = 0
+    address = "http://10.0.0.10:8080"
+
+    [[raft.members]]
+    id = 1
+    address = "http://10.0.0.11:8080"
+
+    [[raft.members]]
+    id = 2
+    address = "http://10.0.0.12:8080"
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    raft:
+      enabled: true
+      cluster_name: pgdog
+    ```
+
+## Alerts
+
+The following settings configure automatic [alerts](alerts.md). Alerts are sent directly via an intergration API. Currently, the only integration that's supported is [incident.io](https://incident.io).
 
 ### `evaluation_window_secs`
 
-Seconds of metrics to average when evaluating thresholds.
+The size of the metrics window (in seconds) used to evaluate each alerts' thresholds.
 
 Default: **`300`** (5 minutes)
 
-## `[alerts.thresholds]`
+### Thresholds
 
-### `clients_waiting`
+#### `clients_waiting`
 
 Alert when the average number of clients waiting for a connection reaches this deployment-wide total.
 
-Default: **none**
+Default: **none** (disabled)
 
-### `cpu`
+#### `cpu`
 
 Alert when any instance's average CPU usage reaches this percentage (`0`–`100`).
 
-Default: **none**
+Default: **none** (disabled)
 
 ### `memory`
 
 Alert when any instance's average memory usage reaches this many MiB.
 
-Default: **none**
+Default: **none** (disabled)
 
 ### `server_connections`
 
-Alert when the average number of open PostgreSQL connections reaches this deployment-wide total.
+Alert when the average number of PostgreSQL connections reaches this deployment-wide total.
 
-Default: **none**
+Default: **none** (disabled)
 
 ### `checkout_timeouts`
 
 Alert when the deployment averages this many pool checkout timeouts per second or more.
 
-Default: **none**
+Default: **none** (disabled)
 
 ### `slow_queries`
 
-Create incidents for queries that reach the store's [slow query threshold](#slow_queries_threshold).
+Create incidents for queries that reach the [slow query threshold](#slow_queries_threshold).
 
-Default: **`false`**
+Default: **`false`** (disabled)
 
-## `[alerts.incident_io]`
+### Incident.io
 
 ### `api_key`
 
-incident.io API key with permission to create incidents.
+incident.io API key with permission to create incidents. This can also be configured via the `INCIDENT_IO_API_KEY` environment variable.
 
-Default: **`INCIDENT_IO_API_KEY`** (required when this section is configured)
+Default: **none** (disabled)
 
-## `[slack]`
+### Example
 
-Slack notifications require both a bot token and a channel.
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [alerts]
+    evaluation_window_secs = 300
+
+    [alerts.thresholds]
+    clients_waiting = 10
+    cpu = 90.0
+    memory = 2048
+    server_connections = 100
+    checkout_timeouts = 5
+    slow_queries = true
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    control:
+      config:
+        alerts:
+          evaluation_window_secs: 300
+          thresholds:
+            clients_waiting: 10
+            cpu: 90.0
+            memory: 2048
+            server_connections: 100
+            checkout_timeouts: 5
+            slow_queries: true
+          incident_io:
+            secret:
+              name: pgdog-alert-secrets
+              apiKeyKey: incident-io-api-key
+    ```
+
+## Slack
+
+Send notifications for significant events to a [Slack](slack.md) channel.
 
 ### `bot_token`
 
-Slack bot token with the `chat:write` permission.
+Slack bot token with the `chat:write` permission. This can also be configured via the `SLACK_BOT_TOKEN` environment variable.
 
-Default: **`SLACK_BOT_TOKEN`** or **none**
+Default: **none** (disabled)
 
 ### `channel`
 
 Slack channel ID or name for notifications.
 
-Default: **`SLACK_CHANNEL`** or **none**
+Default: **none** (disabled)
+
+### Example
+
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [slack]
+    bot_token = "xoxb-your-bot-token"
+    channel = "C0123456789"
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    control:
+      config:
+        slack:
+          bot_token: "xoxb-your-bot-token"
+          channel: "C0123456789"
+    ```

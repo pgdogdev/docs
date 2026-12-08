@@ -119,7 +119,7 @@ If `enabled` is set to true, together with this default, all public Internet tra
 
 ### `tokens`
 
-Lits of allowed Bearer tokens allowed to use to the PgDog API. When configured, PgDog processes won't be able to connect to the control plane unless their [token](../../../configuration/pgdog.toml/control.md#token) matches this list.
+List of bearer tokens allowed to use the PgDog API. When configured, PgDog processes won't be able to connect to the control plane unless their [token](../../../configuration/pgdog.toml/control.md#token) matches this list.
 
 Default: **`none`** (disabled)
 
@@ -505,7 +505,7 @@ Default: **`5`** (5 seconds)
 
 ### `evict_after_secs`
 
-After how long (in seconds) to remove a PgDog instance from the control plane internal store after it hasn't received any dat from it. This is used to clean up any instances that didn't shut down gracefully.
+After how long (in seconds) to remove a PgDog instance from the control plane internal store after it hasn't received any data from it. This is used to clean up any instances that didn't shut down gracefully.
 
 Default: **`60`** (1 minute)
 
@@ -529,7 +529,7 @@ Default: **`300`** (5 minutes)
 
 ### `historical_metrics_retention_secs`
 
-How long to keep historical metrics in 1-minute aggregates. These metrics are shown in the control plane dashboard. This setting applies to [Qos](../qos.md) metrics as well.
+How long to keep historical metrics in 1-minute aggregates. These metrics are shown in the control plane dashboard. This setting applies to [QoS](../qos.md) metrics as well.
 
 Default: **`172_800`** (48 hours)
 
@@ -600,7 +600,7 @@ Acceptable options:
 - `immediately`
 - `in_sync`
 
-When set to `immediately`, the configuration is reloaded as soon as its detected by each PgDog instance. When set to `in_sync`, the configuration is reloaded once _all_ PgDog instances belonging to the same deployment report a configuration change.
+When set to `immediately`, the configuration is reloaded as soon as it's detected by each PgDog instance. When set to `in_sync`, the configuration is reloaded once _all_ PgDog instances belonging to the same deployment report a configuration change.
 
 Default: **none** (disabled)
 
@@ -666,7 +666,7 @@ Default: **none** (required)
 
 ### `storage_path`
 
-Path to the file used for storing the Raft state on each control plane node. PgDog is using ReDB under the hood, so the file should (but doesn't have to) end with the `.redb` extension, e.g.: `/var/lib/pgdog-control/raft.redb`.
+Path to the file used for storing the Raft state on each control plane node. PgDog is using redb under the hood, so the file should (but doesn't have to) end with the `.redb` extension, e.g.: `/var/lib/pgdog-control/raft.redb`.
 
 Default: **`raft.redb`** (`raft.redb` in `$PWD`)
 
@@ -724,11 +724,11 @@ Default: **none** (required)
 
 ## Alerts
 
-The following settings configure automatic [alerts](alerts.md). Alerts are sent directly via an intergration API. Currently, the only integration that's supported is [incident.io](https://incident.io).
+The following settings configure automatic [alerts](alerts.md). Alerts are sent directly via an integration API. Currently, the only integration that's supported is [incident.io](https://incident.io).
 
 ### `evaluation_window_secs`
 
-The size of the metrics window (in seconds) used to evaluate each alerts' thresholds.
+The size of the metrics window (in seconds) used to evaluate each alert's thresholds.
 
 Default: **`300`** (5 minutes)
 
@@ -770,7 +770,7 @@ Create incidents for queries that reach the [slow query threshold](#slow_queries
 
 Default: **`false`** (disabled)
 
-### Incident.io
+### incident.io
 
 ### `api_key`
 

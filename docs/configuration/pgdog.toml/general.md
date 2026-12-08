@@ -254,6 +254,12 @@ Maximum amount of time to wait for a Postgres query to finish executing. Use onl
 
 Default: **disabled**
 
+### `query_cancellation_timeout`
+
+Maximum time, in milliseconds, for PgDog to open a connection to Postgres, send a query cancellation request, and wait for Postgres to acknowledge the request by closing that connection.
+
+Default: **`5_000`** (5s)
+
 ### `connect_timeout`
 
 Maximum amount of time to allow for PgDog to create a connection to Postgres.
@@ -448,7 +454,7 @@ Number of prepared statements that will be allowed for each server connection. I
 and replaced with the newest one. Additionally, any unused statements in the [global cache](../../features/connection-pooler/prepared-statements.md) above this
 limit will be removed.
 
-Default: **`none`** (unlimited)
+Default: **`5_000`**
 
 ### `prepared_statements_ttl`
 

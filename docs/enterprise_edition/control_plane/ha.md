@@ -69,15 +69,15 @@ cluster_name = "pgdog" # Immutable.
 storage_path = "/path/to/durable/volume/raft.redb"
 
 [[raft.members]]
-id = "1"
+id = 1
 address = "10.0.0.0"
 
 [[raft.members]]
-id = "2"
+id = 2
 address = "10.0.0.1"
 
 [[raft.members]]
-id = "3"
+id = 3
 address = "10.0.0.2"
 ```
 

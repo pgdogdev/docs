@@ -4,6 +4,8 @@ import glob
 import re
 import subprocess
 import sys
+import tempfile
+
 import pglast
 
 # Match fenced code blocks, including those nested inside mkdocs-material
@@ -21,13 +23,12 @@ replication = [
     "START_REPLICATION",
 ]
 
-def verify(binary):
+PGDOG_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise:main-ent"
+CONTROL_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise/control:main-ent"
+
+
+def verify():
     for file in glob.glob("docs/**/*.md", recursive=True):
-        # Control plane configuration cannot be validated by pgdog configcheck.
-        skip_toml = (
-            file.startswith("docs/enterprise_edition/control_plane/")
-            or file == "docs/enterprise_edition/mcp.md"
-        )
         with open(file, "r") as f:
             content = f.read()
         print(f"Checking {file}")
@@ -46,15 +47,8 @@ def verify(binary):
                         stripped_lines.append(line)
                 code = "".join(stripped_lines)
 
-            if info == "toml":
-                if skip_toml:
-                    continue
-                if "[[users]]" in code:
-                    check_file(binary, "users", code)
-                elif "[lib]" in code:
-                    pass
-                else:
-                    check_file(binary, "pgdog", code)
+            if re.match(r"toml(?:\s|$)", info):
+                check_toml(file, code)
             elif info == "postgresql":
                 try:
                     pglast.parser.parse_sql(code)
@@ -68,19 +62,31 @@ def verify(binary):
                         print(original)
                         raise e
 
-def check_file(binary, kind, content):
-    tmp = f"/tmp/pgdog_config_test.toml"
-    with open(tmp, "w") as f:
-        f.write(content)
-    if kind =="users":
-        arg = "--users"
+
+def check_toml(file, content):
+    if file == "docs/enterprise_edition/mcp.md":
+        return
+    if file.startswith("docs/enterprise_edition/control_plane/"):
+        command = [
+            CONTROL_IMAGE, "/usr/local/bin/control2", "configcheck", "--config", "/config.toml"
+        ]
     else:
-        arg = "--config"
-    result = subprocess.run([binary, arg, "/tmp/pgdog_config_test.toml", "configcheck"])
+        if "[[users]]" in content:
+            arg = "--users"
+        elif "[lib]" in content:
+            return
+        else:
+            arg = "--config"
+        command = [PGDOG_IMAGE, "/usr/local/bin/pgdog", arg, "/config.toml", "configcheck"]
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".toml") as tmp:
+        tmp.write(content)
+        tmp.flush()
+        mount = f"{tmp.name}:/config.toml:ro"
+        result = subprocess.run(["docker", "run", "--rm", "-v", mount, *command])
     if result.returncode != 0:
-        print(f"{content}")
-        print(result.stderr)
-        exit(1)
+        sys.exit(f"Configcheck failed in {file}:\n{content}")
+
 
 if __name__ == "__main__":
-    verify(sys.argv[1])
+    verify()

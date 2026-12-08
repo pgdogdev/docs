@@ -27,7 +27,7 @@ They exchange messages to send metrics, commands, and other metadata that allows
 In order for PgDog to connect to the control plane, it needs to be configured with its endpoint address and an authentication token, both of which are set in [`pgdog.toml`](../../configuration/pgdog.toml/control.md):
 
 === "pgdog.toml"
-    ```toml
+    ```toml title="pgdog.toml"
     [control]
     endpoint = "https://control-plane-endpoint.cloud.pgdog.dev"
     token = "cff57e5c-7c4f-4ca0-b81c-c8ed22cf873d"

@@ -48,7 +48,8 @@ def verify():
                 code = "".join(stripped_lines)
 
             if re.match(r"toml(?:\s|$)", info):
-                check_toml(file, code)
+                title = re.search(r"""\s+title=["'](pgdog\.toml|users\.toml|control\.toml)["']""", info)
+                check_toml(file, code, title.group(1) if title else None)
             elif info == "postgresql":
                 try:
                     pglast.parser.parse_sql(code)
@@ -63,20 +64,25 @@ def verify():
                         raise e
 
 
-def check_toml(file, content):
+def check_toml(file, content, config_file):
     if file == "docs/enterprise_edition/mcp.md":
         return
-    if file.startswith("docs/enterprise_edition/control_plane/"):
+    if config_file is None:
+        if file.startswith("docs/enterprise_edition/control_plane/"):
+            config_file = "control.toml"
+        elif "[[users]]" in content:
+            config_file = "users.toml"
+        elif "[lib]" in content:
+            return
+        else:
+            config_file = "pgdog.toml"
+
+    if config_file == "control.toml":
         command = [
             CONTROL_IMAGE, "/usr/local/bin/control2", "configcheck", "--config", "/config.toml"
         ]
     else:
-        if "[[users]]" in content:
-            arg = "--users"
-        elif "[lib]" in content:
-            return
-        else:
-            arg = "--config"
+        arg = "--users" if config_file == "users.toml" else "--config"
         command = [PGDOG_IMAGE, "/usr/local/bin/pgdog", arg, "/config.toml", "configcheck"]
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".toml") as tmp:

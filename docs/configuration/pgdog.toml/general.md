@@ -61,6 +61,8 @@ Default: **`0`** (offloading disabled)
 
 Default maximum number of server connections per database pool. The pooler will not open more than this many PostgreSQL database connections when serving clients.
 
+`max_pool_size` is an alias for this setting.
+
 !!! note "Recommendation"
 
     It's recommended to keep this value below the supported connections of the backend database(s) to allow connections for maintenance in high load scenarios.
@@ -110,7 +112,9 @@ Default: **`false`** (disabled)
 
 ### `tls_client_ca_certificate`
 
-Path to a certificate bundle used for mTLS client certificate validation on TLS connection creation. If provided, clients without a valid certificate are rejected at the handshake. Set [`tls_client_required`](#tls_client_required) to additionally require TLS itself.
+Path to the CA bundle PgDog uses to validate certificates presented by TLS clients. Clients attempting to connect without TLS or with unverifiable certificates will be rejected.
+
+This enables [mTLS](../../features/auth/mtls.md).
 
 Default: **none**
 
@@ -122,7 +126,7 @@ Default: **`prefer`**
 
 Available options are:
 
-- `none` (disable TLS)
+- `disabled` (disable TLS)
 - `prefer` (no certificate validation)
 - `verify_ca` (validate certificate only)
 - `verify_full` (validate certificate _and_ matching hostname)
@@ -130,6 +134,8 @@ Available options are:
 ### `tls_server_ca_certificate`
 
 Path to a certificate bundle used to validate the server certificate on TLS connection creation. Used in conjunction with `verify_ca` or `verify_full` in [`tls_verify`](#tls_verify).
+
+Default: **none**
 
 ### `tls_server_certificate`
 
@@ -155,8 +161,7 @@ Default: **`30_000`** (30s)
 
 ### `idle_healthcheck_interval`
 
-Frequency of healthchecks performed by PgDog on idle connections. This ensures the database is checked for health periodically when
-PgDog receives little to no client requests.
+Interval in milliseconds between healthchecks on idle connections. Set to `0` to disable idle healthchecks.
 
 Default: **`30_000`** (30s)
 
@@ -202,7 +207,7 @@ Controls whether to disconnect clients upon encountering connection pool errors 
 
 Available options:
 
-- `recover`
+- `recover` keeps the client connected after a checkout timeout
 - `drop` (default)
 
 ## Timeouts
@@ -268,8 +273,7 @@ Default: **`5_000`** (5s)
 
 ### `connect_attempts`
 
-Maximum number of retries for Postgres server connection attempts. When exceeded, an error is returned to the pool
-and the pool will be banned from serving more queries.
+Maximum number of attempts to open a PostgreSQL connection. With the default of `1`, PgDog will return a connection error to the client without retrying and ban the pool from serving read queries.
 
 Default: **`1`**
 
@@ -295,13 +299,13 @@ Default: **`60_000`** (60s)
 
 Close client connections that have been idle, i.e., haven't sent any queries, for this amount of time.
 
-Default: **`none`** (disabled)
+Default: **disabled**
 
 ### `client_idle_in_transaction_timeout`
 
 Close client connections that have been idle inside a transaction for this amount of time. This prevents clients from holding server connections indefinitely while in a transaction.
 
-Default: **`none`** (disabled)
+Default: **disabled**
 
 ### `client_login_timeout`
 
@@ -330,6 +334,7 @@ Which strategy to use for load balancing read queries. See [load balancer](../..
 - `random`
 - `least_active_connections`
 - `round_robin`
+- `weighted_round_robin` distributes reads in proportion to each server's [`lb_weight`](databases.md#lb_weight).
 
 Default: **`random`**
 
@@ -354,12 +359,13 @@ Available options:
 - `exclude_primary`
 - `include_primary_if_replica_banned`
 - `prefer_primary`
+- `include_primary_if_replica_lag` (deprecated). Use `lsn_fallback` in `[load_balancer]` to choose what happens when no replica has reached a read's requested LSN.
 
 `include_primary` uses the primary database as well as the replicas to serve read queries. `exclude_primary` will send all read queries to replicas, leaving the primary to serve only writes.
 
 `include_primary_if_replica_banned` strategy will only send reads to the primary if one or more replicas have been banned. This is useful in case you want to use the primary as a failover for reads.
 
-`prefer_primary` will route all queries to the primary unless you explicitely set the `pgdog.role` session parameter or the `/* pgdog_role */` comment to `replica`.
+`prefer_primary` routes queries to the primary unless the client requests a replica with the `pgdog.role` session parameter or a `/* pgdog_role: replica */` comment.
 
 Default: **`include_primary`**
 
@@ -404,6 +410,8 @@ Currently supported:
 - `scram` (SCRAM-SHA-256)
 - `md5` (MD5)
 - `trust`
+- `plain` (the client sends its password in cleartext)
+- `external_token` (the client supplies a token that PgDog validates against the database)
 
 Default: **`scram`**
 
@@ -415,9 +423,13 @@ Toggle automatic creation of connection pools given the user name, database and 
 
 Available options are:
 
-- `disabled`
-- `enabled`
-- `enabled_plain`
+- `disabled` turns off passthrough authentication
+- `enabled` enables passthrough when PgDog has a TLS certificate and private key configured
+- `enabled_plain` enables passthrough even without a TLS configuration
+- `enabled_allow_change` works like `enabled` and lets clients update the pool's password after it changes in PostgreSQL
+- `enabled_plain_allow_change` works like `enabled_plain` and allows the same password updates. See [changing passwords](../../features/auth/password.md#changing-passwords)
+
+Passthrough auth requests the password in plaintext. Set [`tls_client_required`](#tls_client_required) to require encryption for client connections.
 
 Default: **`disabled`**
 
@@ -484,7 +496,7 @@ Default: **`30_000`** (30 seconds)
 
 Enables support for [pub/sub](../../features/connection-pooler/pub_sub.md) and configures the size of the background task queue.
 
-Default: **`none`** (disabled)
+Default: **`0`** (disabled)
 
 ## Mirroring
 
@@ -528,9 +540,9 @@ Default: **`false`** (disabled)
 
 ### `two_phase_commit_auto`
 
-Enable automatic conversion of single-statement write transactions to use [two-phase commit](../../features/sharding/2pc/index.md).
+Automatically use two-phase commit for single-statement writes that span shards. Requires [`two_phase_commit`](#two_phase_commit).
 
-Default: **`true`** (enabled)
+Default: **`false`** (disabled)
 
 ### `two_phase_commit_wal_dir`
 
@@ -540,7 +552,7 @@ Directory where the [two-phase commit](../../features/sharding/2pc/index.md) wri
 
     This setting cannot be changed at runtime.
 
-Default: **`./pgdog_wal`**
+Default: **none** (two-phase commit runs without WAL crash recovery)
 
 ### `two_phase_commit_wal_segment_size`
 
@@ -552,13 +564,13 @@ Default: **`16_777_216`** (16 MiB)
 
 How long, in milliseconds, the 2pc WAL writer waits to coalesce concurrent appends into a single fsync. Setting this to `0` disables waiting for additional appends; records already queued in the channel when the writer wakes are still batched into one fsync. Higher values trade per-transaction commit latency for fewer fsyncs under load.
 
-Default: **`2`** (2ms)
+Default: **`0`**
 
 ### `two_phase_commit_wal_checkpoint_interval`
 
-How often, in seconds, to write a checkpoint record to the 2pc WAL and garbage-collect old segments.
+How often, in milliseconds, to write a checkpoint record to the 2pc WAL and garbage-collect old segments.
 
-Default: **`60`** (60s)
+Default: **`15_000`** (15s)
 
 ### `query_cache_limit`
 
@@ -574,6 +586,8 @@ Default: **`1_000`**
 
 Force-enable query parsing to take advantage of its features in non-sharded databases, like [advisory locks](../../features/connection-pooler/transaction-mode.md#advisory-locks) or managing [session state](../../features/connection-pooler/transaction-mode.md#session-state).
 
+Default: **`false`**
+
 ### `query_parser`
 
 Toggle the query parser to enable/disable query parsing and all of its benefits. By default, the query parser is turned on automatically, so only disable it if you know what you're doing.
@@ -583,29 +597,20 @@ Available options:
 - `on` (enabled)
 - `off` (disabled)
 - `auto` (automatically enabled or disabled, depending on database configuration)
+- `session_control` parses session and transaction control statements such as `SET`, `BEGIN`, and `COMMIT`
+- `session_control_and_locks` also parses PostgreSQL advisory lock calls
 
 Default: **`auto`**
 
-### `query_parser_engine`
-
-Underlying parser implementation used to analyze SQL queries.
-
-Available options:
-
-- `pg_query_protobuf` (default): the standard [`pg_query`](https://github.com/pganalyze/pg_query) parser
-- `pg_query_raw` (experimental): native Rust bindings to PostgreSQL's parser, skipping the protobuf serialization layer. Requires a larger thread stack. PgDog will automatically raise [`memory.stack_size`](memory.md) to at least 32 MiB per Tokio worker when this engine is selected.
-
-Default: **`pg_query_protobuf`**
-
 ### `regex_parser_limit`
 
-Maximum size, in bytes, of a query that the regex pre-parser will inspect before deferring to the full parser. Larger queries skip the regex fast path.
+Maximum number of bytes from the start of a query that the regex pre-parser inspects for session control statements and advisory lock calls.
 
 Default: **`1_000`**
 
 ### `system_catalogs`
 
-Changes how system catalog tables (like `pg_database`, `pg_class`, etc.) are treated by the query router. Default behavior is to assume they are the same on all shards and send queries referencing them to a random shard. This makes tools like `psql` work out of the box.
+Controls how PgDog routes queries on system catalog tables such as `pg_database` and `pg_class`. By default, PgDog treats the catalogs as identical on all shards and routes catalog reads from a given client connection to the same shard.
 
 Available options:
 
@@ -701,7 +706,7 @@ Available options:
 
 - `on`: always load schema on startup
 - `off`: disable loading schema
-- `auto` (default): load schema if number of database shards is greater than 1
+- `auto` (default) loads the schema when the database is sharded
 
 Default: **`auto`**
 
@@ -726,7 +731,7 @@ Default: **`false`** (disabled)
 
 Replication lag threshold (in bytes) at which PgDog will pause traffic automatically during a [traffic cutover](../../features/sharding/resharding/cutover.md#pause-queries).
 
-Default: **`1_000_000`** (1 MiB)
+Default: **`1_000_000`** (1 MB)
 
 ### `cutover_replication_lag_threshold`
 
@@ -831,7 +836,7 @@ Default: **`1_000`** characters
 
 ### `query_size_limit`
 
-Maximum size, in bytes, of a query message (`Query` or `Parse`) received from a client. When a message exceeds this size, the action taken depends on [`query_size_limit_action`](#query_size_limit_action). Other protocol messages (e.g. `Bind`, `CopyData`) are not affected.
+Maximum size, in bytes, of a query PgDog will accept and serve. When a message exceeds this size, the action taken depends on [`query_size_limit_action`](#query_size_limit_action).
 
 !!! note
 
@@ -872,7 +877,7 @@ Default: **none** (disabled)
 
 For how long to delay checking for [replication delay](../../features/load-balancer/replication-failover.md).
 
-Default: **`infinity`** (disabled)
+Default: **disabled**
 
 ### `lsn_check_interval`
 

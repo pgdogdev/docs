@@ -72,13 +72,9 @@ Enable/disable IP filtering for the PgDog API.
 
 Default: **`false`** (disabled)
 
-### `ip_allowlist`
-
-List of IPs (both IPv4 and IPv6 supported) which are allowed to connect to the control plane PgDog API.
-
 ### `allowed_cidrs`
 
-Instead of using explicit IP addresses, specify CIDR ranges allowed to communicate with the control plane using the PgDog API.
+List of IPs and CIDR ranges allowed to communicate with the control plane using the PgDog API.
 
 Default:
 
@@ -119,7 +115,7 @@ If `enabled` is set to true, together with this default, all public Internet tra
 
 ### `tokens`
 
-List of bearer tokens allowed to use the PgDog API. When configured, PgDog processes won't be able to connect to the control plane unless their [token](../../../configuration/pgdog.toml/control.md#token) matches this list.
+List of bearer tokens allowed to use the PgDog API. When configured, PgDog processes won't be able to connect to the control plane unless their [token](../../configuration/pgdog.toml/control.md#token) matches this list.
 
 Default: **`none`** (disabled)
 
@@ -142,6 +138,35 @@ Default: **`true`**
 Maximum control plane web dashboard session duration, in days.
 
 Default: **`30`** (30 days)
+
+## Web tokens
+
+Browser authentication with static tokens to control access to the web dashboard. This can replace [OAuth](#oauth) authentication.
+
+### `tokens` { #web_token_tokens }
+
+List of tokens that can be used to authenticate to the web dashboard.
+
+Default: **`[]`** (disabled)
+
+### Example
+
+=== "control.toml"
+
+    ```toml title="control.toml"
+    [auth.web_token]
+    tokens = ["super-secret-password"]
+    ```
+
+=== "Helm chart"
+
+    ```yaml title="values.yaml"
+    control:
+      config:
+        auth:
+          web_token:
+            tokens: ["super-secret-password"]
+    ```
 
 ## OAuth
 

@@ -112,7 +112,9 @@ Default: **`false`** (disabled)
 
 ### `tls_client_ca_certificate`
 
-Path to the CA bundle PgDog uses to validate certificates presented by TLS clients. With a client CA configured, a password-authenticated user needs a certificate by default. Set `tls_client_certificate_required = false` for that user in `users.toml` to allow password-only login over TLS. To require TLS for all clients, set [`tls_client_required`](#tls_client_required).
+Path to the CA bundle PgDog uses to validate certificates presented by TLS clients. Clients attempting to connect without TLS or with unverifiable certificates will be rejected.
+
+This enables [mTLS](../../features/auth/mtls.md).
 
 Default: **none**
 

@@ -52,6 +52,7 @@ Settings for the control plane deployment. All PgDog deployments in the same con
 name = "pgdog-control"
 namespace = "staging"
 version = "main-ent"
+image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 raft = false
 image_pull_policy = "if_not_present"
 write_access = true
@@ -78,6 +79,12 @@ Default: **none** (required)
 Control plane Docker image tag.
 
 Default: **`main-ent`**
+
+### `image_digest`
+
+Optional digest for the control plane Docker image. When set, the operator appends it to the versioned image reference (`<repository>:<version>@<digest>`).
+
+Default: **none**
 
 ### `raft`
 
@@ -257,6 +264,7 @@ name = "pgdog"
 namespace = "staging"
 deployment_type = "sharding"
 version = "main-ent"
+image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 dns = "pgdog.acme.net"
 public = true
 replicas = 2
@@ -298,6 +306,12 @@ Default: **`load_balancer`**
 PgDog Docker image tag.
 
 Default: **`main-ent`**
+
+### `image_digest`
+
+Optional digest for the PgDog Docker image. When set, the operator appends it to the versioned image reference (`<repository>:<version>@<digest>`).
+
+Default: **none**
 
 ### `dns`
 

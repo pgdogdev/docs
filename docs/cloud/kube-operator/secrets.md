@@ -6,7 +6,7 @@ icon: material/key
 
 PgDog and control plane deployments require multiple secrets to run, e.g., database passwords, OAuth secret key, TLS certificates, etc.
 
-The Kubernetes operator can retrieve these secrets from an external storage and store them in Kubernetes Secrets used by PgDog at runtime. This makes the operator GitOps-friendly: the configuration can be stored in version control, with references to secrets stored in AWS Secrets Manager or a Kubernetes Secret.
+The Kubernetes operator can retrieve these secrets from external storage and store them in Kubernetes Secrets used by PgDog at runtime. This makes the operator GitOps-friendly: the configuration can be stored in version control, with references to secrets stored in AWS Secrets Manager or a Kubernetes Secret.
 
 ## How it works
 

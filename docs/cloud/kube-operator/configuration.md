@@ -6,7 +6,7 @@ icon: material/filter-cog
 
 The Kubernetes operator is configured using a TOML configuration file. By default, the config is loaded from a file called `operator.toml` in the current working directory (`$PWD`).
 
-To use a different path, pass it via `--config` argument to the operator at startup, e.g.:
+To use a different path, pass it via the `--config` argument to the operator at startup, e.g.:
 
 ```bash
 operator --config /etc/pgdog-operator/config.toml --help
@@ -87,7 +87,7 @@ ttl = 60
 
 ### `certificate_validation_seconds`
 
-Timeout for ACM (AWS Certificate Manager) validation. Certificate are validated using the DNS-01 method, which is usually very quick.
+Timeout for ACM (AWS Certificate Manager) validation. Certificates are validated using the DNS-01 method, which is usually very quick.
 
 Default: **`1800`** (30 minutes)
 

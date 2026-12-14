@@ -4,7 +4,7 @@ icon: material/book-open-variant
 
 # Deployment configuration
 
-Deployment configuration is a TOML file configuration the PgDog deployments, control plane, blue/green deployment settings, and secrets the operator should manage.
+Deployment configuration is a TOML file configuring the PgDog deployments, control plane, blue/green deployment settings, and secrets the operator should manage.
 
 It's passed to both `create` and `destroy` operator commands, for example:
 
@@ -169,7 +169,7 @@ Default: **none** (required)
 
 ### Gateway proxy
 
-If the Gateway proxy pods (e.g., Envoy pods) are running in a different namespace, this section allows to configure the control plane Network Policy to allow HTTP traffic from those pods to the control plane port.
+If the Gateway proxy pods (e.g., Envoy pods) are running in a different namespace, this section allows you to configure the control plane Network Policy to allow HTTP traffic from those pods to the control plane port.
 
 ##### Example
 
@@ -202,7 +202,7 @@ Default: **`{}`**
 
 ## Secrets
 
-The deployment configuration allows to specify references to values stored in an external [secrets](secrets.md) store, e.g., AWS Secrets Manager or a Kubernetes Secret.
+The deployment configuration allows you to specify references to values stored in an external [secrets](secrets.md) store, e.g., AWS Secrets Manager or a Kubernetes Secret.
 
 This is optional, although highly recommended to avoid storing secrets in the configuration file.
 
@@ -781,7 +781,7 @@ values = { "pgdog.dev/test-color" = "blue" }
 
 The labels will be applied to specified resources only. Available values:
 
-- `all`: all resources created by operator which support labels
+- `all`: all resources created by the operator which support labels
 - `workload`: the Deployment or StatefulSet metadata
 - `pod`: pod template metadata
 - `service`: Deployment / StatefulSet Service, including active blue/green Service

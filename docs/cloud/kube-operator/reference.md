@@ -10,20 +10,7 @@ operator create --config deployment.toml
 
 ## General settings
 
-### `environment`
-
-Deployment environment for PgDog pods.
-
-Available values:
-
-- `production`
-- `development`
-
-In `production`, the operator applies the configured placement and disruption protections. In `development`, placement and eviction are left to Kubernetes.
-
-Default: **`production`**
-
-### Example
+##### Example
 
 ```toml title="deployment.toml"
 environment = "production"
@@ -37,9 +24,38 @@ name = "pgdog"
 namespace = "staging"
 ```
 
+### `environment`
+
+Deployment environment for PgDog pods.
+
+Available values:
+
+- `production`
+- `development`
+
+In `production`, the operator applies the configured placement and disruption protections. In `development`, placement and eviction are left to Kubernetes.
+
+Default: **`production`**
+
 ## Control plane
 
-Settings for the control plane deployment.
+Settings for the control plane deployment. All PgDog deployments in the same configuration file will share one control plane deployment.
+
+##### Example
+
+```toml title="deployment.toml"
+[control]
+name = "pgdog-control"
+namespace = "staging"
+version = "main-ent"
+raft = false
+image_pull_policy = "if_not_present"
+write_access = true
+
+[control.config]
+workers = 2
+environment = "staging"
+```
 
 ### `name`
 
@@ -87,6 +103,12 @@ Configures the control plane Service Account to allow write operations on PgDog 
 
 Default: **`false`**
 
+### `resources` { #control-plane-resources }
+
+CPU and memory requests and limits for the control plane container. See [Resources](#resources).
+
+Default: **none** (operator defaults)
+
 ### `env`
 
 Environment variables for the control plane container. Values set here override operator defaults.
@@ -99,25 +121,18 @@ Runtime configuration loaded into the control plane pod. See [control plane conf
 
 Default: **none** (default settings)
 
-### Example
-
-```toml title="deployment.toml"
-[control]
-name = "pgdog-control"
-namespace = "staging"
-version = "main-ent"
-raft = false
-image_pull_policy = "if_not_present"
-write_access = true
-
-[control.config]
-workers = 2
-environment = "staging"
-```
-
 ### Gateway
 
 Settings for exposing the control plane's web dashboard through an existing Kubernetes Gateway (e.g., Envoy) with HTTPS. This is optional, and if not set, disables external access to the dashboard.
+
+##### Example
+
+```toml title="deployment.toml"
+[control.gateway]
+name = "envoy-gw"
+namespace = "default"
+hostname = "pgdog-control.example.com"
+```
 
 ### `name`
 
@@ -137,18 +152,17 @@ DNS hostname for the HTTPS listener. This is what will be used by browsers to co
 
 Default: **none** (required)
 
-### Example
-
-```toml title="deployment.toml"
-[control.gateway]
-name = "envoy-gw"
-namespace = "default"
-hostname = "pgdog-control.example.com"
-```
-
 ### Gateway proxy
 
 If the Gateway proxy pods (e.g., Envoy pods) are running in a different namespace, this section allows to configure the control plane Network Policy to allow HTTP traffic from those pods to the control plane port.
+
+##### Example
+
+```toml title="deployment.toml"
+[control.gateway.proxy]
+namespace = "envoy-gateway-system"
+labels = { "app.kubernetes.io/component" = "proxy" }
+```
 
 #### `namespace`
 
@@ -162,19 +176,30 @@ Pod labels used by the control NetworkPolicy. An empty map allows every pod in t
 
 Default: **`{}`**
 
-### Example
-
-```toml title="deployment.toml"
-[control.gateway.proxy]
-namespace = "envoy-gateway-system"
-labels = { "app.kubernetes.io/component" = "proxy" }
-```
-
 ## Secrets
 
 The deployment configuration allows to specify references to values stored in an external [secrets](secrets.md) store, e.g., AWS Secrets Manager or a Kubernetes Secret.
 
 This is optional, although highly recommended to avoid storing secrets in the configuration file.
+
+##### Example
+
+=== "ASM"
+
+    ```toml title="deployment.toml"
+    [secrets]
+    provider = "aws"
+    secret_id = "arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog"
+    ```
+
+=== "Kube Secret"
+
+    ```toml title="deployment.toml"
+    [secrets]
+    provider = "kubernetes"
+    name = "pgdog-secrets"
+    namespace = "staging"
+    ```
 
 ### `provider`
 
@@ -203,28 +228,26 @@ Namespace of the Kubernetes Secret. When omitted, uses the default namespace.
 
 Default: **none** (default namespace)
 
-### Example
-
-=== "ASM"
-
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "aws"
-    secret_id = "arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog"
-    ```
-
-=== "Kube Secret"
-
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "kubernetes"
-    name = "pgdog-secrets"
-    namespace = "staging"
-    ```
-
 ## Deployments
 
 Settings for each PgDog deployment in the configuration.
+
+##### Example
+
+```toml title="deployment.toml"
+[[deployments]]
+name = "pgdog"
+namespace = "staging"
+deployment_type = "sharding"
+version = "main-ent"
+dns = "pgdog.acme.net"
+public = true
+replicas = 2
+image_pull_policy = "always"
+node_group = { eks = "pgdog-node-group" }
+aws_role_arn = "arn:aws:iam::123456789012:role/pgdog"
+wal_volume_size = { gibibytes = 1 }
+```
 
 ### `name`
 
@@ -252,15 +275,6 @@ Using the `load_balancer` type will deploy PgDog as a Kubernetes Deployment.
 Using the `sharding` type will deploy PgDog as a StatefulSet, which allows external storage for the [two-phase commit](../../../features/sharding/2pc.md) WAL and stable identifiers for each pod for [unique ID](../../../features/sharding/unique-id.md) generation.
 
 Default: **`load_balancer`**
-
-### Example
-
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-deployment_type = "load_balancer"
-```
 
 ### `version`
 
@@ -294,6 +308,12 @@ users_path = "users.toml"
 
 Default: **none** (default values)
 
+### `resources` { #deployment-resources }
+
+CPU and memory requests and limits for the PgDog container. See [Resources](#resources).
+
+Default: **none** (operator defaults)
+
 ### `replicas`
 
 Number of PgDog pods in a Deployment or StatefulSet.
@@ -310,6 +330,45 @@ Pull policy for the PgDog image. Available values:
 
 Default: **none** (Kubernetes default)
 
+### `node_group`
+
+Deploy into a specific node group or Karpenter node pool. Available selectors:
+
+- `eks`: EKS node group name (`eks.amazonaws.com/nodegroup`)
+- `karpenter_node_pool`: Karpenter NodePool name (`karpenter.sh/nodepool`)
+- `custom_label`: custom node label, `{ key = "...", value = "..." }`
+
+Default: **none**
+
+##### Example
+
+=== "EKS"
+
+    ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+    node_group = { eks = "pgdog-node-group" }
+    ```
+
+=== "Karpenter NodePool"
+
+    ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+    node_group = { karpenter_node_pool = "pgdog" }
+    ```
+
+=== "Custom label"
+
+    ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+    node_group = { custom_label = { key = "example.com/node-group", value = "pgdog" } }
+    ```
+
 ### `aws_role_arn`
 
 Existing AWS IAM role ARN for the managed ServiceAccount (EKS IRSA). The operator **will not** create an IAM role. Not setting this disables PgDog's access to AWS resources, e.g., `rds:connect` permissions needed for `server_auth = "rds_iam"`.
@@ -322,195 +381,108 @@ In `sharding` mode, the size of each replica's persistent volume claim used for 
 
 Default: **none**
 
-### Example
-
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-deployment_type = "sharding"
-version = "main-ent"
-dns = "pgdog.acme.net"
-public = true
-replicas = 2
-image_pull_policy = "always"
-aws_role_arn = "arn:aws:iam::123456789012:role/pgdog"
-wal_volume_size = { gibibytes = 1 }
-```
-
 ## Network policy
 
 Network policy controlling network access to the PgDog deployment.
 
 ##### Example
 
-```toml title="deployment.toml"
-[[deployments.network_policy.ingress]]
-ports = [
-  { protocol = "TCP", port = 6432 },
-]
+=== "Pods"
 
-# Only allow pods in the apps namespace to connect to PgDog.
-[[deployments.network_policy.ingress.from]]
-namespace_selector = { match_labels = { "kubernetes.io/metadata.name" = "apps" } }
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    ports = [{ protocol = "TCP", port = 6432 }]
 
-[[deployments.network_policy.egress]]
-ports = [
-  { protocol = "TCP", port = 5432 },
-]
+    [[deployments.network_policy.ingress.from]]
+    pod_selector = { match_labels = { "app.kubernetes.io/name" = "api" } }
+    ```
 
-[[deployments.network_policy.egress.to]]
-ip_block = { cidr = "10.0.0.0/8" }
-```
+=== "Namespaces"
+
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    ports = [{ protocol = "TCP", port = 6432 }]
+
+    [[deployments.network_policy.ingress.from]]
+    namespace_selector = { match_labels = { "kubernetes.io/metadata.name" = "apps" } }
+    pod_selector = { match_labels = { "app.kubernetes.io/name" = "api" } }
+    ```
+
+=== "IP addresses"
+
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    ports = [{ protocol = "TCP", port = 6432 }]
+
+    [[deployments.network_policy.ingress.from]]
+    ip_block = { cidr = "10.0.0.0/8", except = ["10.1.0.0/16"] }
+    ```
+
+=== "Egress"
+
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.egress]]
+    ports = [{ protocol = "TCP", port = 5432 }]
+
+    [[deployments.network_policy.egress.to]]
+    ip_block = { cidr = "10.0.0.0/8" }
+    ```
 
 ### `ingress`
 
 Ingress rules. Each rule matches any listed source and any listed port. An empty source or port list matches all sources or ports, respectively.
 
-Default: **`[]`**
+Default: **`[]`** (allow all)
 
 ### `egress`
 
 Egress rules for PgDog pods. Similar to `ingress`. By default, all egress is allowed, which is recommended for most deployments. PgDog only connects to databases configured in `pgdog.toml`.
 
-Default: **none** (all egress allowed)
+Default: **none** (allow all)
 
-### Ingress rule
+### Label selector operators
 
-#### `from`
+##### Example
 
-Traffic sources. See [Peer](#peer).
+=== "In"
 
-Default: **`[]`** (all sources)
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    [[deployments.network_policy.ingress.from]]
+    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "In", values = ["api"] }] }
+    ```
 
-#### `ports`
+=== "NotIn"
 
-Destination ports. See [Policy port](#policy-port).
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    [[deployments.network_policy.ingress.from]]
+    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "NotIn", values = ["api"] }] }
+    ```
 
-Default: **`[]`** (all ports)
+=== "Exists"
 
-### Egress rule
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    [[deployments.network_policy.ingress.from]]
+    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "Exists" }] }
+    ```
 
-#### `to`
+=== "DoesNotExist"
 
-Traffic destinations. See [Peer](#peer).
-
-Default: **`[]`** (all destinations)
-
-#### `ports`
-
-Destination ports. See [Policy port](#policy-port).
-
-Default: **`[]`** (all ports)
-
-### Peer
-
-A traffic source or destination for one network policy rule. Available forms:
-
-- `pods`: pods selected within the policy's namespace
-- `namespaces`: pods in the selected namespaces, optionally narrowed by pod labels
-- `addresses`: an address range, optionally excluding subranges
-
-#### `pod_selector`
-
-Label selector for pods. Used with `pods` and optionally with `namespaces`. See [Label selector](#label-selector).
-
-Default: **none**
-
-#### `namespace_selector`
-
-Label selector for namespaces. Used with `namespaces`.
-
-Default: **none** (required for `namespaces`)
-
-#### `ip_block`
-
-Address range. Used with `addresses`. See [IP block](#ip-block).
-
-Default: **none** (required for `addresses`)
-
-### Label selector
-
-All labels and expressions must match. An empty selector matches every label set.
-
-#### `match_labels`
-
-Label key-value pairs.
-
-Default: **`{}`**
-
-#### `match_expressions`
-
-Label selector requirements. See [Selector requirement](#selector-requirement).
-
-Default: **`[]`**
-
-### Selector requirement
-
-#### `key`
-
-Label key.
-
-Default: **none** (required)
-
-#### `operator`
-
-Selector operator. Available values:
-
-- `In`
-- `NotIn`
-- `Exists`
-- `DoesNotExist`
-
-Default: **none** (required)
-
-#### `values`
-
-Label values. Used with `In` and `NotIn`. Omit for `Exists` and `DoesNotExist`.
-
-Default: **`[]`**
-
-### IP block
-
-An IPv4 or IPv6 CIDR range with optional excluded subranges.
-
-#### `cidr`
-
-CIDR range.
-
-Default: **none** (required)
-
-#### `except`
-
-Excluded subranges.
-
-Default: **`[]`**
-
-### Policy port
-
-A destination port. Omitting the port matches all ports of the given protocol.
-
-#### `protocol`
-
-Protocol. Available values:
-
-- `TCP`
-- `UDP`
-- `SCTP`
-
-Default: **`TCP`**
-
-#### `port`
-
-Port number or name.
-
-Default: **none** (all ports of the protocol)
+    ```toml title="deployment.toml"
+    [[deployments.network_policy.ingress]]
+    [[deployments.network_policy.ingress.from]]
+    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "DoesNotExist" }] }
+    ```
 
 ## Blue/Green deployments
 
 The Kube operator supports deploying PgDog using the blue/green strategy, creating a new deployment and moving application traffic to it with zero downtime.
 
-To make deployments part of a blue/green deployment, you can tag them as being part of the same group, for example:
+To make deployments part of a blue/green deployment, you can tag them as being part of the same group:
+
+##### Example
 
 ```toml title="deployments.toml"
 [[groups]]
@@ -564,23 +536,11 @@ Kubernetes namespace of the referenced deployment.
 
 Default: **none** (required)
 
-## Resources
+## Resources { #resources }
 
-CPU and memory requests and limits for containers.
+CPU and memory requests and limits for control plane and PgDog deployment containers.
 
-### `requests`
-
-Resource requests for the container.
-
-Default: **none** (see container defaults under [Control plane](#control-plane) and [Workload](#workload))
-
-### `limits`
-
-Resource limits for the container.
-
-Default: **none** (see container defaults under [Control plane](#control-plane) and [Workload](#workload))
-
-### Example
+##### Example
 
 ```toml title="deployment.toml"
 [deployments.resources.requests]
@@ -591,6 +551,18 @@ memory = { mebibytes = 512 }
 cpu = { cores = 2 }
 memory = { gibibytes = 2 }
 ```
+
+### `requests`
+
+Resource requests for the container.
+
+Default: **none**
+
+### `limits`
+
+Resource limits for the container.
+
+Default: **none**
 
 ### Resource amounts
 
@@ -608,44 +580,65 @@ Default: **none**
 
 ### CPU
 
-Available forms:
+CPU amount.
 
-- `cores`: whole CPU cores
-- `millicores`: thousandths of a CPU core
+##### Example
+
+=== "Cores"
+
+    ```toml title="deployment.toml"
+    cpu = { cores = 2 }
+    ```
+
+=== "Millicores"
+
+    ```toml title="deployment.toml"
+    cpu = { millicores = 500 }
+    ```
 
 ### Storage size
 
-Available forms:
+Storage or memory amount.
 
-- `bytes`
-- `kibibytes`
-- `mebibytes`
-- `gibibytes`
-- `tebibytes`
+##### Example
+
+=== "Bytes"
+
+    ```toml title="deployment.toml"
+    memory = { bytes = 1000000 }
+    ```
+
+=== "Kibibytes"
+
+    ```toml title="deployment.toml"
+    memory = { kibibytes = 1024 }
+    ```
+
+=== "Mebibytes"
+
+    ```toml title="deployment.toml"
+    memory = { mebibytes = 512 }
+    ```
+
+=== "Gibibytes"
+
+    ```toml title="deployment.toml"
+    memory = { gibibytes = 2 }
+    ```
+
+=== "Tebibytes"
+
+    ```toml title="deployment.toml"
+    memory = { tebibytes = 1 }
+    ```
 
 ## Labels
 
-Additional Kubernetes labels sharing one scope. The operator's identity labels take precedence.
+Additional Kubernetes labels applied to pods, service, service account, etc. These can be used to label workloads so they can be discovered by other Kube operators, e.g., Prometheus exporter, Datadog agent, etc.
 
-### `scope`
+##### Example
 
-Label scope. Available values:
-
-- `all`: all four destinations
-- `workload`: the Deployment or StatefulSet metadata
-- `pod`: the workload's pod template metadata
-- `service`: Services for this workload, including headless and active blue/green Services
-- `service_account`: the workload's managed ServiceAccount
-
-Default: **none** (required)
-
-### `values`
-
-Label key-value pairs.
-
-Default: **none** (required)
-
-### Example
+Apply labels to pods only:
 
 ```toml title="deployment.toml"
 [deployments.labels]
@@ -653,35 +646,20 @@ scope = "pod"
 values = { "pgdog.dev/test-color" = "blue" }
 ```
 
-## TLS
+### `scope`
 
-TLS credentials for client connections to PgDog.
+The labels will be applied to specified resources only. Available values:
 
-### `certificate`
+- `all`: all resources created by operator which support labels
+- `workload`: the Deployment or StatefulSet metadata
+- `pod`: pod template metadata
+- `service`: Deployment / StatefulSet Service, including active blue/green Service
+- `service_account`: the deployment ServiceAccount
 
-DER-encoded X.509 certificate.
+Default: **none** (required)
 
-Default: **none** (required when `tls` is set)
+### `values`
 
-### `private_key`
+Labels key-value pairs.
 
-DER-encoded PKCS#8 private key.
-
-Default: **none** (required when `tls` is set)
-
-## Node group
-
-Selection of a node group or Karpenter NodePool. Available forms:
-
-- `eks`: EKS node group name
-- `karpenter_node_pool`: Karpenter NodePool name
-- `custom_label`: `{ key = "...", value = "..." }`
-
-### Example
-
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-node_group = { eks = "pgdog-node-group" }
-```
+Default: **none** (required)

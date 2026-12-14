@@ -10,34 +10,44 @@ icon: material/kubernetes
 
 To make PgDog on-prem deployments easier, we built our own Kubernetes operator which controls the entire lifecycle of [PgDog](../../index.md) and its [control plane](../../enterprise_edition/control_plane/index.md) deployments.
 
-It's distributed as a Docker image and a [Helm chart](https://github.com/pgdogdev/helm-operator):
+It's distributed as a Docker image, and a [Helm chart](https://github.com/pgdogdev/helm-operator):
 
-```bash
-docker run ghcr.io/pgdogdev/pgdog-enterprise/operator:main-ent
-```
+=== "Docker image"
+
+    ```bash
+    docker run \
+      ghcr.io/pgdogdev/pgdog-enterprise/operator:main-ent --help
+    ```
 
 ## How it works
 
-The operator is an application that talks to Kubernetes directly using its API. It can create and update PgDog and control plane deployments directly, without using Helm charts or other CI/CD tools, e.g., FluxCD.
+The operator is an application that directly communicates with Kubernetes using its API. It can create and update PgDog and control plane deployments, without using Helm charts or other CI/CD tools, e.g., FluxCD.
 
 Just like PgDog itself, the Kube operator is configured with TOML. Both PgDog and the control plane can be deployed using a single configuration file and the operator will make sure the configuration for both is correct.
 
 ### Example
 
-A simple PgDog-only deployment configured with the operator looks as follows:
+A PgDog & control plane deployment configured with the operator can look as simple as:
 
 ```toml title="config.toml"
-[[deployments]]
+[control]
+name = "pgdog-control"
 namespace = "staging"
 
-[deployments.workload]
+[[deployments]]
 name = "pgdog"
+namespace = "staging"
+
+[deployments.workload.config]
+pgdog_config = "pgdog.toml"
+users_config = "users.toml"
 ```
 
 This configuration will create the following resources:
 
-| Resource     | Description                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| `Deployment` | Kubernetes deployment with the latest [PgDog Enterprise](../../enterprise_edition/index.md) Docker image. |
-| `Service`    | Kubernetes service applications will use to connect to PgDog.                                             |
-| `Secret`     | A Kubernetes secret that contains `pgdog.toml`, `users.toml`, and TLS certificates.                       |
+| Component(s)          | Resource      | Description                                                                                               |
+| --------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| PgDog                 | `Deployment`  | Kubernetes deployment with the latest [PgDog Enterprise](../../enterprise_edition/index.md) Docker image. |
+| PgDog & control plane | `Service`     | Kubernetes services applications will use to connect to PgDog and the control plane.                      |
+| PgDog & control plane | `Secret`      | Kubernetes secrets for storing `pgdog.toml`, `users.toml`, TLS certificates, and `control.toml`.          |
+| Control plane         | `StatefulSet` | Control plane deployment using a Kubernetes stateful set.                                                 |

@@ -34,7 +34,11 @@ To enable external secrets storage, pick a storage backend and configure it in t
 To reference a secret and have the operator load it at runtime, you can use shell parameter expansion syntax, for example:
 
 ```toml
-[deployments.config.users.users]
+[[deployments]]
+name = "pgdog"
+namespace = "staging"
+
+[[deployments.config.users.users]]
 name = "postgres"
 database = "prod"
 password = "${POSTGRES_USER_PASSWORD}"
@@ -71,6 +75,10 @@ Secret values are automatically injected in `pgdog.toml` and `users.toml` files 
 === "deployment.toml"
 
     ```toml
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [deployments.config]
     config_path = "pgdog.toml"
     users_path = "users.toml"
@@ -90,7 +98,7 @@ Secret values are automatically injected in `pgdog.toml` and `users.toml` files 
     ```toml
     [[users]]
     name = "postgres"
-    database "prod"
+    database = "prod"
     password = "${POSTGRES_USER_PASSWORD}"
     ```
 

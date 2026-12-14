@@ -132,6 +132,10 @@ Settings for exposing the control plane's web dashboard through an existing Kube
 ##### Example
 
 ```toml title="deployment.toml"
+[control]
+name = "pgdog-control"
+namespace = "staging"
+
 [control.gateway]
 name = "envoy-gw"
 namespace = "default"
@@ -163,6 +167,15 @@ If the Gateway proxy pods (e.g., Envoy pods) are running in a different namespac
 ##### Example
 
 ```toml title="deployment.toml"
+[control]
+name = "pgdog-control"
+namespace = "staging"
+
+[control.gateway]
+name = "envoy-gw"
+namespace = "default"
+hostname = "pgdog-control.example.com"
+
 [control.gateway.proxy]
 namespace = "envoy-gateway-system"
 labels = { "app.kubernetes.io/component" = "proxy" }
@@ -305,6 +318,10 @@ PgDog configuration (`pgdog.toml`) and users configuration (`users.toml`). See [
 To avoid configuring PgDog inline, you can pass relative or absolute paths to the configuration files, which the operator will load at runtime:
 
 ```toml
+[[deployments]]
+name = "pgdog"
+namespace = "staging"
+
 [deployments.config]
 config_path = "pgdog.toml"
 users_path = "users.toml"
@@ -394,6 +411,10 @@ Network policy controlling network access to the PgDog deployment.
 === "Pods"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     ports = [{ protocol = "TCP", port = 6432 }]
 
@@ -404,6 +425,10 @@ Network policy controlling network access to the PgDog deployment.
 === "Namespaces"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     ports = [{ protocol = "TCP", port = 6432 }]
 
@@ -415,6 +440,10 @@ Network policy controlling network access to the PgDog deployment.
 === "IP addresses"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     ports = [{ protocol = "TCP", port = 6432 }]
 
@@ -425,6 +454,10 @@ Network policy controlling network access to the PgDog deployment.
 === "Egress"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.egress]]
     ports = [{ protocol = "TCP", port = 5432 }]
 
@@ -451,6 +484,10 @@ Default: **none** (allow all)
 === "In"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     [[deployments.network_policy.ingress.from]]
     pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "In", values = ["api"] }] }
@@ -459,6 +496,10 @@ Default: **none** (allow all)
 === "NotIn"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     [[deployments.network_policy.ingress.from]]
     pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "NotIn", values = ["api"] }] }
@@ -467,6 +508,10 @@ Default: **none** (allow all)
 === "Exists"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     [[deployments.network_policy.ingress.from]]
     pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "Exists" }] }
@@ -475,6 +520,10 @@ Default: **none** (allow all)
 === "DoesNotExist"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
     [[deployments.network_policy.ingress]]
     [[deployments.network_policy.ingress.from]]
     pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "DoesNotExist" }] }
@@ -547,6 +596,10 @@ CPU and memory requests and limits for control plane and PgDog deployment contai
 ##### Example
 
 ```toml title="deployment.toml"
+[[deployments]]
+name = "pgdog"
+namespace = "staging"
+
 [deployments.resources.requests]
 cpu = { millicores = 500 }
 memory = { mebibytes = 512 }
@@ -591,12 +644,28 @@ CPU amount.
 === "Cores"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    cpu = { cores = 2 }
+
+    [deployments.resources.limits]
     cpu = { cores = 2 }
     ```
 
 === "Millicores"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    cpu = { millicores = 500 }
+
+    [deployments.resources.limits]
     cpu = { millicores = 500 }
     ```
 
@@ -609,30 +678,70 @@ Storage or memory amount.
 === "Bytes"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    memory = { bytes = 1000000 }
+
+    [deployments.resources.limits]
     memory = { bytes = 1000000 }
     ```
 
 === "Kibibytes"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    memory = { kibibytes = 1024 }
+
+    [deployments.resources.limits]
     memory = { kibibytes = 1024 }
     ```
 
 === "Mebibytes"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    memory = { mebibytes = 512 }
+
+    [deployments.resources.limits]
     memory = { mebibytes = 512 }
     ```
 
 === "Gibibytes"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    memory = { gibibytes = 2 }
+
+    [deployments.resources.limits]
     memory = { gibibytes = 2 }
     ```
 
 === "Tebibytes"
 
     ```toml title="deployment.toml"
+    [[deployments]]
+    name = "pgdog"
+    namespace = "staging"
+
+    [deployments.resources.requests]
+    memory = { tebibytes = 1 }
+
+    [deployments.resources.limits]
     memory = { tebibytes = 1 }
     ```
 
@@ -645,6 +754,10 @@ Additional Kubernetes labels applied to pods, service, service account, etc. The
 Apply labels to pods only:
 
 ```toml title="deployment.toml"
+[[deployments]]
+name = "pgdog"
+namespace = "staging"
+
 [deployments.labels]
 scope = "pod"
 values = { "pgdog.dev/test-color" = "blue" }

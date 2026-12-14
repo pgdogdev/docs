@@ -52,6 +52,8 @@ Default: **none** (default namespace)
 ### Example
 
 ```toml title="operator.toml"
+cluster_name = "pgdog-prod"
+
 [storage]
 secret_name = "pgdog-operator"
 secret_namespace = "staging"
@@ -74,6 +76,8 @@ Default: **`60`**
 ### Example
 
 ```toml title="operator.toml"
+cluster_name = "pgdog-prod"
+
 [dns]
 hosted_zone_id = "Z02774561036RDZXXL5TW"
 ttl = 60
@@ -102,6 +106,8 @@ Default: **`600`** (10 minutes)
 ### Example
 
 ```toml title="operator.toml"
+cluster_name = "pgdog-prod"
+
 [timeouts]
 certificate_validation_seconds = 1800
 load_balancer_hostname_seconds = 600

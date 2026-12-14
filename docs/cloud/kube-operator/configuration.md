@@ -1,3 +1,7 @@
+---
+icon: material/filter-cog
+---
+
 # Operator configuration
 
 The Kubernetes operator is configured using a TOML configuration file. By default, the config is loaded from a file called `operator.toml` in the current working directory (`$PWD`).

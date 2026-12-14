@@ -1,3 +1,7 @@
+---
+icon: material/book-open-variant
+---
+
 # Deployment configuration
 
 Deployment configuration is a TOML file configuration the PgDog deployments, control plane, blue/green deployment settings, and secrets the operator should manage.
@@ -568,7 +572,7 @@ Default: **none**
 
 #### `cpu`
 
-CPU amount. See [CPU](#cpu).
+CPU amount. See [CPU](#cpu-amount).
 
 Default: **none**
 
@@ -578,7 +582,7 @@ Memory amount. See [Storage size](#storage-size).
 
 Default: **none**
 
-### CPU
+### CPU { #cpu-amount }
 
 CPU amount.
 

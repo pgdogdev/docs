@@ -45,9 +45,19 @@ users_config = "users.toml"
 
 This configuration will create the following resources:
 
-| Component(s)          | Resource      | Description                                                                                               |
-| --------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
-| PgDog                 | `Deployment`  | Kubernetes deployment with the latest [PgDog Enterprise](../../enterprise_edition/index.md) Docker image. |
-| PgDog & control plane | `Service`     | Kubernetes services applications will use to connect to PgDog and the control plane.                      |
-| PgDog & control plane | `Secret`      | Kubernetes secrets for storing `pgdog.toml`, `users.toml`, TLS certificates, and `control.toml`.          |
-| Control plane         | `StatefulSet` | Control plane deployment using a Kubernetes stateful set.                                                 |
+| Component(s)  | Resource              | Description                                                                                                       |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Operator      | `Secret`              | Operator storage Secret (`pgdog-operator` by default) for generated values such as a self-signed TLS certificate. |
+| PgDog         | `Deployment`          | PgDog Deployment                                                                                                  |
+| PgDog         | `Service`             | `ClusterIP` client Service for PgDog.                                                                             |
+| PgDog         | `Secret`              | Configuration Secret containing `pgdog.toml`, `users.toml`, TLS certificate/key, etc.                             |
+| PgDog         | `ServiceAccount`      | Managed ServiceAccount for the deployment.                                                                        |
+| PgDog         | `Role`, `RoleBinding` | RBAC for the deployment ServiceAccount.                                                                           |
+| PgDog         | `PodDisruptionBudget` | Pod disruption budget for the production deployment.                                                              |
+| Control plane | `StatefulSet`         | Single-replica control plane workload.                                                                            |
+| Control plane | `Service`             | `ClusterIP` Service for the control HTTP API and dashboard.                                                       |
+| Control plane | `Service`             | `Headless` Service for the control StatefulSet.                                                                   |
+| Control plane | `Secret`              | Configuration Secret containing `control.toml`.                                                                   |
+| Control plane | `ServiceAccount`      | Control plane ServiceAccount.                                                                                     |
+| Control plane | `Role`, `RoleBinding` | RBAC in the control and PgDog namespaces.                                                                         |
+| Control plane | `NetworkPolicy`       | Network policy allowing PgDog pods to reach the control plane.                                                    |

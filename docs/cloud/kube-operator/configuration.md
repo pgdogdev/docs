@@ -4,12 +4,12 @@ icon: material/filter-cog
 
 # Operator configuration
 
-The Kubernetes operator is configured using a TOML configuration file. By default, the config is loaded from a file called `operator.toml` in the current working directory (`$PWD`).
+The Kubernetes operator is configured using a YAML configuration file. By default, the config is loaded from a file called `operator.yaml` in the current working directory (`$PWD`).
 
 To use a different path, pass it via the `--config` argument to the operator at startup, e.g.:
 
 ```bash
-operator --config /etc/pgdog-operator/config.toml --help
+operator --config /etc/pgdog-operator/config.yaml --help
 ```
 
 ## General settings
@@ -28,9 +28,11 @@ Default: **`none`** (default namespace)
 
 ### Example
 
-```toml title="operator.toml"
-cluster_name = "pgdog-prod"
-namespaces = ["staging", "prod"]
+```yaml title="operator.yaml"
+cluster_name: pgdog-prod
+namespaces:
+  - staging
+  - prod
 ```
 
 ## Storage
@@ -51,12 +53,11 @@ Default: **none** (default namespace)
 
 ### Example
 
-```toml title="operator.toml"
-cluster_name = "pgdog-prod"
-
-[storage]
-secret_name = "pgdog-operator"
-secret_namespace = "staging"
+```yaml title="operator.yaml"
+cluster_name: pgdog-prod
+storage:
+  secret_name: pgdog-operator
+  secret_namespace: staging
 ```
 
 ## DNS
@@ -75,12 +76,11 @@ Default: **`60`**
 
 ### Example
 
-```toml title="operator.toml"
-cluster_name = "pgdog-prod"
-
-[dns]
-hosted_zone_id = "Z02774561036RDZXXL5TW"
-ttl = 60
+```yaml title="operator.yaml"
+cluster_name: pgdog-prod
+dns:
+  hosted_zone_id: Z02774561036RDZXXL5TW
+  ttl: 60
 ```
 
 ## Timeouts
@@ -105,11 +105,10 @@ Default: **`600`** (10 minutes)
 
 ### Example
 
-```toml title="operator.toml"
-cluster_name = "pgdog-prod"
-
-[timeouts]
-certificate_validation_seconds = 1800
-load_balancer_hostname_seconds = 600
-blue_green_failover_seconds = 600
+```yaml title="operator.yaml"
+cluster_name: pgdog-prod
+timeouts:
+  certificate_validation_seconds: 1800
+  load_balancer_hostname_seconds: 600
+  blue_green_failover_seconds: 600
 ```

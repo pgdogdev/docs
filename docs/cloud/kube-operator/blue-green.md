@@ -27,22 +27,25 @@ Once the old deployment is completely idle, the operator will scale it down and 
 
 ##### Example
 
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog-green"
-namespace = "pgdog-prod"
+```yaml title="deployment.yaml"
+deployments:
+  - name: pgdog-green
+    namespace: pgdog-prod
 
-# [...deployment configuration...]
+    # [...deployment configuration...]
 
-[[deployments]]
-name = "pgdog-blue"
-namespace = "pgdog-prod"
+  - name: pgdog-blue
+    namespace: pgdog-prod
 
-# [... deployment configuration...]
+    # [... deployment configuration...]
 
-[[groups]]
-name = "pgdog"
-namespace = "pgdog-prod"
-active = { name = "pgdog-green", namespace = "pgdog-prod" }
-inactive = { name = "pgdog-blue", namespace = "pgdog-prod" }
+groups:
+  - name: pgdog
+    namespace: pgdog-prod
+    active:
+      name: pgdog-green
+      namespace: pgdog-prod
+    inactive:
+      name: pgdog-blue
+      namespace: pgdog-prod
 ```

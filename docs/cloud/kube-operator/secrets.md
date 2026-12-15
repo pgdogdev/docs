@@ -14,34 +14,37 @@ To enable external secrets storage, pick a storage backend and configure it in t
 
 === "AWS Secrets Manager"
 
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "aws"
-    secret_id = "arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog"
+    ```yaml title="deployment.yaml"
+    secrets:
+      provider: aws
+      secret_id: arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog
     ```
 
 === "Kubernetes Secret"
 
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "kubernetes"
-    name = "pgdog-secrets"
-    namespace = "staging"
+    ```yaml title="deployment.yaml"
+    secrets:
+      provider: kubernetes
+      name: pgdog-secrets
+      namespace: staging
     ```
 
 ### Reference a secret
 
 To reference a secret and have the operator load it at runtime, you can use shell parameter expansion syntax, for example:
 
-```toml
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-
-[[deployments.config.users.users]]
-name = "postgres"
-database = "prod"
-password = "${POSTGRES_USER_PASSWORD}"
+```yaml
+deployments:
+  - name: pgdog
+    namespace: staging
+    config:
+      users:
+        users:
+          - name: postgres
+            database: prod
+            password: "${POSTGRES_USER_PASSWORD}"
+        admin:
+          password: "${PGDOG_ADMIN_PASSWORD}"
 ```
 
 The reference must start with `${` and finish with `}`, with the secret name in between. The secret is retrieved directly from the external backend, so the name of the secret must match its reference.
@@ -52,7 +55,8 @@ For example:
 
     ```json title="secret-value.json"
     {
-      "POSTGRES_USER_PASSWORD": "super-secret-password"
+      "POSTGRES_USER_PASSWORD": "super-secret-password",
+      "PGDOG_ADMIN_PASSWORD": "admin1234"
     }
     ```
 
@@ -66,22 +70,22 @@ For example:
       namespace: staging
     stringData:
       POSTGRES_USER_PASSWORD: super-secret-password
+      PGDOG_ADMIN_PASSWORD: admin1234
     ```
 
 ### External configuration
 
 Secret values are automatically injected into `pgdog.toml` and `users.toml` files configured via external file references, for example:
 
-=== "deployment.toml"
+=== "deployment.yaml"
 
-    ```toml
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.config]
-    config_path = "pgdog.toml"
-    users_path = "users.toml"
+    ```yaml
+    deployments:
+      - name: pgdog
+        namespace: staging
+        config:
+          config_path: pgdog.toml
+          users_path: users.toml
     ```
 
 === "pgdog.toml"

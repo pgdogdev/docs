@@ -23,24 +23,23 @@ It's distributed as a Docker image, and has its own [Helm chart](https://github.
 
 The operator is an application that directly communicates with Kubernetes using its API. It can create and update PgDog and control plane deployments, without using Helm charts or other CI/CD tools, e.g., FluxCD.
 
-Just like PgDog itself, the Kube operator is configured with TOML. Both PgDog and the control plane can be deployed using a single configuration file and the operator will make sure the configuration for both is correct.
+Just like PgDog itself, the Kube operator is configured with YAML. Both PgDog and the control plane can be deployed using a single configuration file and the operator will make sure the configuration for both is correct.
 
 ### Example
 
 A PgDog & control plane deployment configured with the operator can look as simple as:
 
-```toml title="config.toml"
-[control]
-name = "pgdog-control"
-namespace = "staging"
-
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-
-[deployments.workload.config]
-pgdog_config = "pgdog.toml"
-users_config = "users.toml"
+```yaml title="config.yaml"
+control:
+  name: pgdog-control
+  namespace: staging
+deployments:
+  - name: pgdog
+    namespace: staging
+    workload:
+      config:
+        pgdog_config: pgdog.toml
+        users_config: users.toml
 ```
 
 This configuration will create the following resources:

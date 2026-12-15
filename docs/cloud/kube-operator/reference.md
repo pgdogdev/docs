@@ -104,7 +104,7 @@ Default: **`if_not_present`**
 
 ### `aws_role_arn`
 
-Existing AWS IAM role ARN for the managed ServiceAccount (EKS IRSA). The operator **will not** create an IAM role. Not setting this disables the control plane access to AWS resources.
+Existing AWS IAM role ARN for the managed ServiceAccount (EKS IRSA). The operator **will not** create an IAM role. Not setting this disables the control plane's access to AWS resources.
 
 Default: **none**
 
@@ -791,6 +791,6 @@ Default: **none** (required)
 
 ### `values`
 
-Labels key-value pairs.
+Label key-value pairs.
 
 Default: **none** (required)

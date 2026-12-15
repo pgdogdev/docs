@@ -70,7 +70,7 @@ For example:
 
 ### External configuration
 
-Secret values are automatically injected in `pgdog.toml` and `users.toml` files configured via external file references, for example:
+Secret values are automatically injected into `pgdog.toml` and `users.toml` files configured via external file references, for example:
 
 === "deployment.toml"
 
@@ -107,12 +107,12 @@ Secret values are automatically injected in `pgdog.toml` and `users.toml` files 
     ```json
     {
       "PROD_SERVER_PASSWORD": "super-secret-password",
-      "POSTGRES_USER_PASSWORD": "anothoer-secret"
+      "POSTGRES_USER_PASSWORD": "another-secret"
     }
     ```
 
 ## Security
 
-The secrets values are loaded at operator runtime and are only stored in memory for the duration of the operation. They are never cached or stored on disk.
+The secret values are loaded at operator runtime and are only stored in memory for the duration of the operation. They are never cached or stored on disk.
 
 Both PgDog and the control plane use Kubernetes Secrets to store their respective configuration files, so secrets are always stored using a secure medium.

@@ -10,7 +10,7 @@ icon: material/swap-horizontal
 
 The client/server protocol used by Postgres is stateful and the rolling update strategy used by our [Helm chart](../../installation.md#kubernetes), typically, causes short periods of downtime and application errors by breaking client connections.
 
-Blue/green deployment strategy allows to deploy new versions of PgDog and its control plane by creating a separate deployment, and gracefully move application traffic without breaking client connections.
+Blue/green deployment strategy allows deploying new versions of PgDog and its control plane by creating a separate deployment, and gracefully move application traffic without breaking client connections.
 
 ## How it works
 

@@ -1,1 +1,6 @@
 title: Kubernetes operator
+nav:
+  - index.md
+  - secrets.md
+  - blue-green.md
+  - '...'

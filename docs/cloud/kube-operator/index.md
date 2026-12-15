@@ -10,7 +10,7 @@ icon: material/kubernetes
 
 To make PgDog on-prem deployments easier, we built our own Kubernetes operator which controls the entire lifecycle of [PgDog](../../index.md) and its [control plane](../../enterprise_edition/control_plane/index.md) deployments.
 
-It's distributed as a Docker image, and a [Helm chart](https://github.com/pgdogdev/helm-operator):
+It's distributed as a Docker image, and has its own [Helm chart](https://github.com/pgdogdev/helm-operator):
 
 === "Docker image"
 
@@ -61,3 +61,25 @@ This configuration will create the following resources:
 | Control plane | `ServiceAccount`      | Control plane ServiceAccount.                                                                                     |
 | Control plane | `Role`, `RoleBinding` | RBAC in the control and PgDog namespaces.                                                                         |
 | Control plane | `NetworkPolicy`       | Network policy allowing PgDog pods to reach the control plane.                                                    |
+
+## Why build a Kube operator
+
+With great DevOps tools like Helm, FluxCD and Terraform that already exist, you're probably wondering why we built a custom operator in the first place.
+
+### Type-safe configuration
+
+New PgDog features are released almost weekly. Most features are gated behind configuration settings, which are updated frequently.
+
+Our [Helm chart](../../installation.md#kubernetes), which most of our users currently use to deploy PgDog in production, doesn't validate its inputs before deploying because it can't know what settings PgDog currently accepts. This can lead to configuration errors that cause production outages.
+
+Our Kubernetes operator is written in Rust and is using the same [Serde](https://docs.rs/serde/latest/serde/)-serialized structs PgDog and the control plane do. This allows it to validate deployment configuration before applying it in production.
+
+### Flexible deployment strategy
+
+Helm, Terraform and other CI/CD tools have very specific ways they manage Kubernetes resources. This is done intentionally, so that engineers using those tools can maintain deployments they did not create with relative ease.
+
+Our operator is using the Kubernetes API directly and can perform more advanced, and more importantly, automated actions, without engineers having to tweak or wrap Helm charts in custom deployment scripts.
+
+### Automation
+
+As we add more components to PgDog (e.g., [control plane](../../enterprise_edition/control_plane/index.md)), correctly deploying all components is becoming more involved. The operator can deploy multiple components, making sure they are correctly configured to work together.

@@ -4,28 +4,26 @@ icon: material/book-open-variant
 
 # Deployment configuration
 
-Deployment configuration is a TOML file configuring the PgDog deployments, control plane, blue/green deployment settings, and secrets the operator should manage.
+Deployment configuration is a YAML file configuring the PgDog deployments, control plane, blue/green deployment settings, and secrets the operator should manage.
 
 It's passed to both `create` and `destroy` operator commands, for example:
 
 ```bash
-operator create --config deployment.toml
+operator create --config deployment.yaml
 ```
 
 ## General settings
 
 ##### Example
 
-```toml title="deployment.toml"
-environment = "production"
-
-[control]
-name = "pgdog-control"
-namespace = "staging"
-
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
+```yaml title="deployment.yaml"
+environment: production
+control:
+  name: pgdog-control
+  namespace: staging
+deployments:
+  - name: pgdog
+    namespace: staging
 ```
 
 ### `environment`
@@ -47,19 +45,18 @@ Settings for the control plane deployment. All PgDog deployments in the same con
 
 ##### Example
 
-```toml title="deployment.toml"
-[control]
-name = "pgdog-control"
-namespace = "staging"
-version = "main-ent"
-image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-raft = false
-image_pull_policy = "if_not_present"
-write_access = true
-
-[control.config]
-workers = 2
-environment = "staging"
+```yaml title="deployment.yaml"
+control:
+  name: pgdog-control
+  namespace: staging
+  version: main-ent
+  image_digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  raft: false
+  image_pull_policy: if_not_present
+  write_access: true
+  config:
+    workers: 2
+    environment: staging
 ```
 
 ### `name`
@@ -138,15 +135,14 @@ Settings for exposing the control plane's web dashboard through an existing Kube
 
 ##### Example
 
-```toml title="deployment.toml"
-[control]
-name = "pgdog-control"
-namespace = "staging"
-
-[control.gateway]
-name = "envoy-gw"
-namespace = "default"
-hostname = "pgdog-control.example.com"
+```yaml title="deployment.yaml"
+control:
+  name: pgdog-control
+  namespace: staging
+  gateway:
+    name: envoy-gw
+    namespace: default
+    hostname: pgdog-control.example.com
 ```
 
 ### `name`
@@ -173,19 +169,18 @@ If the Gateway proxy pods (e.g., Envoy pods) are running in a different namespac
 
 ##### Example
 
-```toml title="deployment.toml"
-[control]
-name = "pgdog-control"
-namespace = "staging"
-
-[control.gateway]
-name = "envoy-gw"
-namespace = "default"
-hostname = "pgdog-control.example.com"
-
-[control.gateway.proxy]
-namespace = "envoy-gateway-system"
-labels = { "app.kubernetes.io/component" = "proxy" }
+```yaml title="deployment.yaml"
+control:
+  name: pgdog-control
+  namespace: staging
+  gateway:
+    name: envoy-gw
+    namespace: default
+    hostname: pgdog-control.example.com
+    proxy:
+      namespace: envoy-gateway-system
+      labels:
+        app.kubernetes.io/component: proxy
 ```
 
 #### `namespace`
@@ -210,19 +205,19 @@ This is optional, although highly recommended to avoid storing secrets in the co
 
 === "ASM"
 
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "aws"
-    secret_id = "arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog"
+    ```yaml title="deployment.yaml"
+    secrets:
+      provider: aws
+      secret_id: arn:aws:secretsmanager:us-west-2:123456789012:secret:pgdog
     ```
 
 === "Kube Secret"
 
-    ```toml title="deployment.toml"
-    [secrets]
-    provider = "kubernetes"
-    name = "pgdog-secrets"
-    namespace = "staging"
+    ```yaml title="deployment.yaml"
+    secrets:
+      provider: kubernetes
+      name: pgdog-secrets
+      namespace: staging
     ```
 
 ### `provider`
@@ -236,13 +231,13 @@ Default: **none** (required)
 
 ### `secret_id`
 
-ARN of the secret in AWS Secrets Manager. Used with `provider = "aws"`.
+ARN of the secret in AWS Secrets Manager. Used with `provider: aws`.
 
 Default: **none** (required for AWS)
 
 ### `name`
 
-Name of the Kubernetes Secret. Used with `provider = "kubernetes"`.
+Name of the Kubernetes Secret. Used with `provider: kubernetes`.
 
 Default: **none** (required for Kubernetes)
 
@@ -258,20 +253,22 @@ Settings for each PgDog deployment in the configuration.
 
 ##### Example
 
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-deployment_type = "sharding"
-version = "main-ent"
-image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-dns = "pgdog.acme.net"
-public = true
-replicas = 2
-image_pull_policy = "always"
-node_group = { eks = "pgdog-node-group" }
-aws_role_arn = "arn:aws:iam::123456789012:role/pgdog"
-wal_volume_size = { gibibytes = 1 }
+```yaml title="deployment.yaml"
+deployments:
+  - name: pgdog
+    namespace: staging
+    deployment_type: sharding
+    version: main-ent
+    image_digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    dns: pgdog.acme.net
+    public: true
+    replicas: 2
+    image_pull_policy: always
+    node_group:
+      eks: pgdog-node-group
+    aws_role_arn: arn:aws:iam::123456789012:role/pgdog
+    wal_volume_size:
+      gibibytes: 1
 ```
 
 ### `name`
@@ -331,14 +328,13 @@ PgDog configuration (`pgdog.toml`) and users configuration (`users.toml`). See [
 
 To avoid configuring PgDog inline, you can pass relative or absolute paths to the configuration files, which the operator will load at runtime:
 
-```toml
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-
-[deployments.config]
-config_path = "pgdog.toml"
-users_path = "users.toml"
+```yaml
+deployments:
+  - name: pgdog
+    namespace: staging
+    config:
+      config_path: pgdog.toml
+      users_path: users.toml
 ```
 
 Default: **none** (default values)
@@ -371,7 +367,7 @@ Deploy into a specific node group or Karpenter node pool. Available selectors:
 
 - `eks`: EKS node group name (`eks.amazonaws.com/nodegroup`)
 - `karpenter_node_pool`: Karpenter NodePool name (`karpenter.sh/nodepool`)
-- `custom_label`: custom node label, `{ key = "...", value = "..." }`
+- `custom_label`: custom node label, `{ key: "...", value: "..." }`
 
 Default: **none**
 
@@ -379,29 +375,34 @@ Default: **none**
 
 === "EKS"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-    node_group = { eks = "pgdog-node-group" }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        node_group:
+          eks: pgdog-node-group
     ```
 
 === "Karpenter NodePool"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-    node_group = { karpenter_node_pool = "pgdog" }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        node_group:
+          karpenter_node_pool: pgdog
     ```
 
 === "Custom label"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-    node_group = { custom_label = { key = "example.com/node-group", value = "pgdog" } }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        node_group:
+          custom_label:
+            key: example.com/node-group
+            value: pgdog
     ```
 
 ### `aws_role_arn`
@@ -424,59 +425,69 @@ Network policy controlling network access to the PgDog deployment.
 
 === "Pods"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    ports = [{ protocol = "TCP", port = 6432 }]
-
-    [[deployments.network_policy.ingress.from]]
-    pod_selector = { match_labels = { "app.kubernetes.io/name" = "api" } }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - ports:
+                - pgdog
+              from:
+                - pod_selector:
+                    match_labels:
+                      app.kubernetes.io/name: api
     ```
 
 === "Namespaces"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    ports = [{ protocol = "TCP", port = 6432 }]
-
-    [[deployments.network_policy.ingress.from]]
-    namespace_selector = { match_labels = { "kubernetes.io/metadata.name" = "apps" } }
-    pod_selector = { match_labels = { "app.kubernetes.io/name" = "api" } }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - ports:
+                - pgdog
+              from:
+                - namespace_selector:
+                    match_labels:
+                      kubernetes.io/metadata.name: apps
+                  pod_selector:
+                    match_labels:
+                      app.kubernetes.io/name: api
     ```
 
 === "IP addresses"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    ports = [{ protocol = "TCP", port = 6432 }]
-
-    [[deployments.network_policy.ingress.from]]
-    ip_block = { cidr = "10.0.0.0/8", except = ["10.1.0.0/16"] }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - ports:
+                - pgdog
+              from:
+                - ip_block:
+                    cidr: 10.0.0.0/8
+                    except:
+                      - 10.1.0.0/16
     ```
 
 === "Egress"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.egress]]
-    ports = [{ protocol = "TCP", port = 5432 }]
-
-    [[deployments.network_policy.egress.to]]
-    ip_block = { cidr = "10.0.0.0/8" }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          egress:
+            - ports:
+                - any
+              to:
+                - ip_block:
+                    cidr: 10.0.0.0/8
     ```
 
 ### `ingress`
@@ -491,56 +502,86 @@ Egress rules for PgDog pods. Similar to `ingress`. By default, all egress is all
 
 Default: **none** (allow all)
 
+### Ports
+
+Ports are referenced by name instead of number so the operator can resolve them from the deployment configuration. The referenced port must be configured for the deployment.
+
+Available values:
+
+- `any`: any TCP port
+- `pgdog`: PgDog client port (`general.port`)
+- `metrics`: OpenMetrics port (`general.openmetrics_port`)
+- `healthcheck`: healthcheck port (`general.healthcheck_port`)
+- `http`: control plane HTTP port
+
+An empty port list matches all ports. For control plane ingress rules, only `http` is supported.
+
 ### Label selector operators
 
 ##### Example
 
 === "In"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    [[deployments.network_policy.ingress.from]]
-    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "In", values = ["api"] }] }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - from:
+                - pod_selector:
+                    match_expressions:
+                      - key: app.kubernetes.io/component
+                        operator: In
+                        values:
+                          - api
     ```
 
 === "NotIn"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    [[deployments.network_policy.ingress.from]]
-    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "NotIn", values = ["api"] }] }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - from:
+                - pod_selector:
+                    match_expressions:
+                      - key: app.kubernetes.io/component
+                        operator: NotIn
+                        values:
+                          - api
     ```
 
 === "Exists"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    [[deployments.network_policy.ingress.from]]
-    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "Exists" }] }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - from:
+                - pod_selector:
+                    match_expressions:
+                      - key: app.kubernetes.io/component
+                        operator: Exists
     ```
 
 === "DoesNotExist"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [[deployments.network_policy.ingress]]
-    [[deployments.network_policy.ingress.from]]
-    pod_selector = { match_expressions = [{ key = "app.kubernetes.io/component", operator = "DoesNotExist" }] }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        network_policy:
+          ingress:
+            - from:
+                - pod_selector:
+                    match_expressions:
+                      - key: app.kubernetes.io/component
+                        operator: DoesNotExist
     ```
 
 ## Blue/Green deployments
@@ -551,12 +592,16 @@ To make deployments part of a blue/green deployment, you can tag them as being p
 
 ##### Example
 
-```toml title="deployments.toml"
-[[groups]]
-name = "pgdog"
-namespace = "staging"
-active = { name = "pgdog-blue", namespace = "staging" }
-inactive = { name = "pgdog-green", namespace = "staging" }
+```yaml title="deployments.yaml"
+groups:
+  - name: pgdog
+    namespace: staging
+    active:
+      name: pgdog-blue
+      namespace: staging
+    inactive:
+      name: pgdog-green
+      namespace: staging
 ```
 
 ### `name`
@@ -609,18 +654,21 @@ CPU and memory requests and limits for control plane and PgDog deployment contai
 
 ##### Example
 
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-
-[deployments.resources.requests]
-cpu = { millicores = 500 }
-memory = { mebibytes = 512 }
-
-[deployments.resources.limits]
-cpu = { cores = 2 }
-memory = { gibibytes = 2 }
+```yaml title="deployment.yaml"
+deployments:
+  - name: pgdog
+    namespace: staging
+    resources:
+      requests:
+        cpu:
+          millicores: 500
+        memory:
+          mebibytes: 512
+      limits:
+        cpu:
+          cores: 2
+        memory:
+          gibibytes: 2
 ```
 
 ### `requests`
@@ -657,30 +705,32 @@ CPU amount.
 
 === "Cores"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    cpu = { cores = 2 }
-
-    [deployments.resources.limits]
-    cpu = { cores = 2 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            cpu:
+              cores: 2
+          limits:
+            cpu:
+              cores: 2
     ```
 
 === "Millicores"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    cpu = { millicores = 500 }
-
-    [deployments.resources.limits]
-    cpu = { millicores = 500 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            cpu:
+              millicores: 500
+          limits:
+            cpu:
+              millicores: 500
     ```
 
 ### Storage size
@@ -691,72 +741,77 @@ Storage or memory amount.
 
 === "Bytes"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    memory = { bytes = 1000000 }
-
-    [deployments.resources.limits]
-    memory = { bytes = 1000000 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            memory:
+              bytes: 1000000
+          limits:
+            memory:
+              bytes: 1000000
     ```
 
 === "Kibibytes"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    memory = { kibibytes = 1024 }
-
-    [deployments.resources.limits]
-    memory = { kibibytes = 1024 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            memory:
+              kibibytes: 1024
+          limits:
+            memory:
+              kibibytes: 1024
     ```
 
 === "Mebibytes"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    memory = { mebibytes = 512 }
-
-    [deployments.resources.limits]
-    memory = { mebibytes = 512 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            memory:
+              mebibytes: 512
+          limits:
+            memory:
+              mebibytes: 512
     ```
 
 === "Gibibytes"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    memory = { gibibytes = 2 }
-
-    [deployments.resources.limits]
-    memory = { gibibytes = 2 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            memory:
+              gibibytes: 2
+          limits:
+            memory:
+              gibibytes: 2
     ```
 
 === "Tebibytes"
 
-    ```toml title="deployment.toml"
-    [[deployments]]
-    name = "pgdog"
-    namespace = "staging"
-
-    [deployments.resources.requests]
-    memory = { tebibytes = 1 }
-
-    [deployments.resources.limits]
-    memory = { tebibytes = 1 }
+    ```yaml title="deployment.yaml"
+    deployments:
+      - name: pgdog
+        namespace: staging
+        resources:
+          requests:
+            memory:
+              tebibytes: 1
+          limits:
+            memory:
+              tebibytes: 1
     ```
 
 ## Labels
@@ -767,14 +822,14 @@ Additional Kubernetes labels applied to pods, service, service account, etc. The
 
 Apply labels to pods only:
 
-```toml title="deployment.toml"
-[[deployments]]
-name = "pgdog"
-namespace = "staging"
-
-[deployments.labels]
-scope = "pod"
-values = { "pgdog.dev/test-color" = "blue" }
+```yaml title="deployment.yaml"
+deployments:
+  - name: pgdog
+    namespace: staging
+    labels:
+      scope: pod
+      values:
+        pgdog.dev/test-color: blue
 ```
 
 ### `scope`

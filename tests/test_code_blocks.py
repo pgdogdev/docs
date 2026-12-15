@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import glob
+import os
 import re
 import subprocess
 import sys
@@ -25,6 +26,7 @@ replication = [
 
 PGDOG_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise:main-ent"
 CONTROL_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise/control:main-ent"
+OPERATOR_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise/operator:main-ent"
 
 
 def verify():
@@ -48,8 +50,13 @@ def verify():
                 code = "".join(stripped_lines)
 
             if re.match(r"toml(?:\s|$)", info):
-                title = re.search(r"""\s+title=["'](pgdog\.toml|users\.toml|control\.toml)["']""", info)
-                check_toml(file, code, title.group(1) if title else None)
+                title = re.search(r"""\s+title=["']([^"']+)["']""", info)
+                title = title.group(1) if title else None
+                if file.startswith("docs/cloud/kube-operator/"):
+                    check_operator_toml(file, code, title)
+                else:
+                    config_file = title if title in ("pgdog.toml", "users.toml", "control.toml") else None
+                    check_toml(file, code, config_file)
             elif info == "postgresql":
                 try:
                     pglast.parser.parse_sql(code)
@@ -92,6 +99,41 @@ def check_toml(file, content, config_file):
         result = subprocess.run(["docker", "run", "--rm", "-v", mount, *command])
     if result.returncode != 0:
         sys.exit(f"Configcheck failed in {file}:\n{content}")
+
+
+def check_operator_toml(file, content, title):
+    if title == "operator.toml" or file.endswith("/configuration.md"):
+        check_operator_command(file, content, "")
+    elif title == "pgdog.toml" or "[[databases]]" in content:
+        check_toml(file, content, "pgdog.toml")
+    elif title == "users.toml" or "[[users]]" in content:
+        check_toml(file, content, "users.toml")
+    else:
+        check_operator_command(file, 'cluster_name = "docs"\n', content)
+
+
+def check_operator_command(file, operator_config, deployment_config):
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".toml") as operator_tmp, \
+            tempfile.NamedTemporaryFile(mode="w", suffix=".toml") as deployment_tmp:
+        operator_tmp.write(operator_config)
+        operator_tmp.flush()
+        deployment_tmp.write(deployment_config)
+        deployment_tmp.flush()
+        os.chmod(operator_tmp.name, 0o644)
+        os.chmod(deployment_tmp.name, 0o644)
+        command = [
+            OPERATOR_IMAGE,
+            "--config", "/operator.toml",
+            "configcheck",
+            "--config", "/deployment.toml",
+        ]
+        mounts = [
+            "-v", f"{operator_tmp.name}:/operator.toml:ro",
+            "-v", f"{deployment_tmp.name}:/deployment.toml:ro",
+        ]
+        result = subprocess.run(["docker", "run", "--rm", *mounts, *command])
+    if result.returncode != 0:
+        sys.exit(f"Configcheck failed in {file}:\n{deployment_config}")
 
 
 if __name__ == "__main__":

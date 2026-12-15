@@ -80,3 +80,9 @@ Turning off maintenance mode and resuming all queries can be done with a query:
     ```
     MAINTENANCE OFF;
     ```
+
+=== "Control plane"
+
+    <center>
+        <img src="/images/ee/maintenance_mode_dashboard_disable.png" width="100%" alt="Control plane maintenance mode disable">
+    </center>

@@ -168,9 +168,9 @@ impl Plugin for MyPlugin {
 
 ## Loading plugins
 
-Compiled plugins (shared libraries, i.e., `.so` files) should be placed in the current working directory where PgDog is running or in system paths where shared libraries are typically loaded from, e.g., `/usr/share/lib` or `/usr/local/share/lib`.
+Compiled plugins (shared libraries, i.e., `.so` files) should be placed in the current working directory where PgDog is running or in system paths where shared libraries are typically loaded from, e.g., `/usr/lib` or `/usr/local/lib`, or any directory listed in `LD_LIBRARY_PATH` on Linux, and `DYLD_LIBRARY_PATH` on macOS.
 
-For each plugin you want PgDog to load at runtime, add it to `pgdog.toml`, for example:
+For each plugin you want PgDog to load at runtime, add it to [`pgdog.toml`](../../configuration/pgdog.toml/plugins.md), for example:
 
 ```toml
 [[plugins]]

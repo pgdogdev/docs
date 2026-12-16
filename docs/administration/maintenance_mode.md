@@ -43,13 +43,13 @@ During maintenance mode, you can perform live configuration changes. The followi
 
 !!! info "Enterprise edition"
 
-    This feature is only available only the [Enterprise edition](../enterprise_edition/index.md) and requires operating the [control plane](../enterprise_edition/control_plane/index.md).
+    This feature is only available in the [Enterprise edition](../enterprise_edition/index.md) and requires operating the [control plane](../enterprise_edition/control_plane/index.md).
 
 If a PgDog process restarts while in maintenance mode, e.g., because Kubernetes reschedules the pod, the maintenance mode is not preserved by default and clients connecting to the new PgDog instance will be allowed to execute queries.
 
 To avoid this situation, the [Enterprise edition](../enterprise_edition/index.md) comes with a [control plane](../enterprise_edition/control_plane/index.md) which is able to save the current maintenance mode state and restore it on any PgDog process on its startup.
 
-To enable this feature, you need to enable [high availability](../enterprise_edition/control_plane/ha.md) feature and require that all PgDog processes connect to the control plane at startup:
+To enable this feature, you need to enable the [high availability](../enterprise_edition/control_plane/ha.md) feature and require that all PgDog processes connect to the control plane at startup:
 
 === "pgdog.toml"
 
@@ -69,7 +69,7 @@ To enable this feature, you need to enable [high availability](../enterprise_edi
       required: true
     ```
 
-Once enabled, maintenance mode state will be saved in control plane's durable Raft log. If either the control plane or PgDog restarts during the maintenance window, its state will be restored from disk and replayed on all instances in the deployment.
+Once enabled, maintenance mode state will be saved in the control plane's durable Raft log. If either the control plane or PgDog restarts during the maintenance window, its state will be restored from disk and replayed on all instances in the deployment.
 
 ## Turn off maintenance mode
 

@@ -9,7 +9,7 @@ PgDog keeps track of clients, servers, connection pools, and more. It provides r
 Just like PgBouncer, PgDog has a special admin database to which clients can connect and run custom SQL commands,
 to get statistics or to make PgDog perform an action, e.g., reload its configuration.
 
-The [Enterprise edition](../enterprise_edition/index.md) also comes with a [control plane](../enterprise_edition/control_plane/index.md) that allows to administer multiple PgDog processes simultaneously, e.g., horizontally scaled Kubernetes deployments.
+The [Enterprise edition](../enterprise_edition/index.md) also comes with a [control plane](../enterprise_edition/control_plane/index.md) that allows you to administer multiple PgDog processes simultaneously, e.g., horizontally scaled Kubernetes deployments.
 
 ## Admin database
 
@@ -22,7 +22,7 @@ The control plane is documented [here](../enterprise_edition/control_plane/index
 ## Shutting down PgDog
 
 When you need to shutdown PgDog, e.g. to deploy a new version, you can do so gracefully by issuing `SIGINT` (e.g. Ctrl-C), or `SIGTERM`, to the `pgdog` process.
-PgDog will stop listening for new connections and give connected clients a [configurable](../configuration/pgdog.toml/general.md#shutdown_timeout)) amount of time to finish their transactions and disconnect.
+PgDog will stop listening for new connections and give connected clients a [configurable](../configuration/pgdog.toml/general.md#shutdown_timeout) amount of time to finish their transactions and disconnect.
 
 ### Graceful shutdown
 

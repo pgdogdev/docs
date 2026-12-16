@@ -6,4 +6,5 @@ nav:
     - pools.md
     - servers.md
     - maintenance_mode.md
+    - reload.md
     - ... | flat

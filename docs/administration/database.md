@@ -23,11 +23,13 @@ The following commands can be used to control PgDog behavior at runtime.
 
 | Command                              | Description                                                                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `RELOAD`                             | Reload configuration from disk.                                                                                  |
-| `FORCE_RELOAD`                       | Reload configuration from disk and terminates any in-flight transactions.                                        |
-| `RECONNECT`                          | Re-create all server connections using existing configuration.                                                   |
+| [`RELOAD`](reload.md)                | Reload configuration from disk.                                                                                  |
+| [`FORCE_RELOAD`](reload.md#force-reload) | Reload configuration from disk and terminate any active connections and in-flight transactions.             |
+| [`RECONNECT`](reconnect.md)          | Re-create all server connections using existing configuration.                                                   |
 | `PAUSE`                              | Pause all pools, making clients wait until pools are resumed.                                                    |
 | `RESUME`                             | Resume all pools. Clients are able to check out connections again.                                               |
+| [`BAN`](ban.md)                      | Remove one or all connection pools from the load balancer.                                                       |
+| [`UNBAN`](ban.md)                    | Return manually banned connection pools to the load balancer.                                                    |
 | [`MAINTENANCE`](maintenance_mode.md) | Pause all queries to synchronize configuration changes across multiple instances of PgDog.                       |
 | [`SHOW REPLICATION`](replication.md) | Show the status of PostgreSQL replication for each database, including replica lag, as currently known by PgDog. |
 

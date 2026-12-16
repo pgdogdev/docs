@@ -294,7 +294,7 @@ Available values:
 
 Using the `load_balancer` type will deploy PgDog as a Kubernetes Deployment.
 
-Using the `sharding` type will deploy PgDog as a StatefulSet, which allows external storage for the [two-phase commit](../../../features/sharding/2pc.md) WAL and stable identifiers for each pod for [unique ID](../../../features/sharding/unique-id.md) generation.
+Using the `sharding` type will deploy PgDog as a StatefulSet, which allows external storage for the [two-phase commit](../../features/sharding/2pc/index.md) WAL and stable identifiers for each pod for [unique ID](../../features/sharding/unique-ids.md) generation.
 
 Default: **`load_balancer`**
 

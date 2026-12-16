@@ -87,6 +87,10 @@ plugins:
   - search
   - awesome-pages
   - macros
+  - llmstxt:
+      sections:
+        PgDog documentation:
+          - "*.md"
   - redirects:
       redirect_maps:
         "features/authentication.md": "features/auth/index.md"

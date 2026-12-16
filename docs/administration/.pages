@@ -1,4 +1,10 @@
 icon: material/shield-account
 nav:
     - index.md
+    - database.md
+    - clients.md
+    - pools.md
+    - servers.md
+    - maintenance_mode.md
+    - reload.md
     - ... | flat

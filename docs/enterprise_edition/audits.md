@@ -14,7 +14,7 @@ PgDog's auditing implementation differs somewhat from `pg_audit` (and similar ex
 
 ## Getting started
 
-Audits are **disabled** by default. To enable them, set the following in [`pgdog.toml`](../../configuration/pgdog.toml/general.md):
+Audits are **disabled** by default. To enable them, set the following in [`pgdog.toml`](../configuration/pgdog.toml/general.md):
 
 === "pgdog.toml"
 

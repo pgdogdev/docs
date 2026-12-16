@@ -54,7 +54,7 @@ Recording more entries only uses more memory and doesn't impact query performanc
 
 ## Metrics
 
-The QoS measurements for each unit are visible in the [admin database](#admin-database) and, if enabled, in exported [OpenMetrics](#openmetrics).
+The QoS measurements for each unit are visible in the [admin database](#admin-database) and, if enabled, in exported [OpenMetrics](#openmetrics), and the [control plane](#control-plane).
 
 ### Admin database
 
@@ -108,7 +108,7 @@ These metrics can be picked up by Prometheus or the Datadog agent and integrated
 
 ### Control plane
 
-The QoS measurements are uploaded to the [control plane](control_plane/index.md) on a configurable basis, controlled by the `stats_interval` setting:
+The QoS measurements are sent to the [control plane](control_plane/index.md) on a configurable basis, configurable by the `stats_interval` setting:
 
 === "pgdog.toml"
 
@@ -127,3 +127,11 @@ The QoS measurements are uploaded to the [control plane](control_plane/index.md)
       token: cff57e5c-7c4f-4ca0-b81c-c8ed22cf873d
       statsInterval: 5000
     ```
+
+#### Real-time dashboard
+
+The control plane [dashboard](control_plane/index.md) can be used to view QoS metrics in real time:
+
+<center>
+    <img src="/images/ee/qos-dashboard.png" width="100%" alt="Control plane QoS">
+</center>

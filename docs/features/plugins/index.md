@@ -11,7 +11,7 @@ PgDog comes with a powerful plugin system that allows you to customize the query
 A plugin is a Rust library, with the crate type `cdylib`, which compiles it into a shared library. To create a PgDog plugin, you need two dependencies:
 
 1. `pgdog-plugin` crate, which you can get from our [GitHub](https://github.com/pgdogdev/pgdog) repository
-2. `pg_raw_parse` create, which can be used to parse SQL statements PgDog receives, if parser is enabled
+2. `pg_raw_parse` crate, which can be used to parse SQL statements PgDog receives, if the parser is enabled
 
 ##### Example
 
@@ -110,7 +110,7 @@ The following information is provided by PgDog to the plugin in the `Context` st
 | `in_transaction` | `bool`                                                                                         | Whether the statement is executed inside a transaction.                                                                    |
 | `write_override` | `bool`                                                                                         | PgDog determined that the statement should go to the primary. The plugin is free to override this decision.                |
 
-Using the information above, the plugin can choose to return a custom query route, overriding PgDog's decision, or to do nothing and let PgDog route query as before.
+Using the information above, the plugin can choose to return a custom query route, overriding PgDog's decision, or to do nothing and let PgDog route the query as before.
 
 Plugins that are used for monitoring or logging queries typically return the default `Route`, which doesn't impact what PgDog does with the query.
 
@@ -164,7 +164,7 @@ impl Plugin for MyPlugin {
 
 !!! note "Synchronous execution"
 
-    The `fini` method is synchronous and PgDog will **wait** for it to return before continuning its shut down procedure. Therefore, if not carefully used, `fini` can block PgDog's graceful shutdown.
+    The `fini` method is synchronous and PgDog will **wait** for it to return before continuing its shutdown procedure. Therefore, if not carefully used, `fini` can block PgDog's graceful shutdown.
 
 ## Loading plugins
 
@@ -181,9 +181,9 @@ The `name` argument should be the name of the shared library, e.g., `my_plugin` 
 
 ### Compatibility
 
-PgDog and its plugins share Rust data types. PgDog will check the version of `pgdog-plugin` crate used by the plugin and the version of the Rust compiler used to build it, at runtime.
+PgDog and its plugins share Rust data types. PgDog will check the version of the `pgdog-plugin` crate used by the plugin and the version of the Rust compiler used to build it, at runtime.
 
-If either don't match what PgDog uses, the plugin will not be loaded.
+If either doesn't match what PgDog uses, the plugin will not be loaded.
 
 Both versions appear in PgDog's startup log and in the output of `SHOW VERSION` in the [admin database](../../administration/index.md), for example:
 

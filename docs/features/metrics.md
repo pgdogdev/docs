@@ -192,8 +192,8 @@ The following metrics are exported via the OpenMetrics endpoint:
 | `avg_idle_xact_time`              | Average time spent idling inside transactions.                                                                            | `gauge`   |
 | `total_query_time`                | Total time spent executing queries.                                                                                       | `counter` |
 | `avg_query_time`                  | Average time spent executing queries.                                                                                     | `gauge`   |
-| `total_wait_time`                 | Total time spent waiting for connection.                                                                                  | `counter` |
-| `avg_wait_time`                   | Average time spent waiting for connection.                                                                                | `gauge`   |
+| `total_wait_time`                 | Total time spent waiting for a connection.                                                                                  | `counter` |
+| `avg_wait_time`                   | Average time spent waiting for a connection.                                                                                | `gauge`   |
 | `total_prepared_evictions`        | Total number of prepared statements closed because of cache evictions.                                                    | `counter` |
 | `avg_prepared_evictions`          | Average number of prepared statements closed because of cache evictions.                                                  | `gauge`   |
 | `total_server_errors`             | Total number of errors returned by server connections.                                                                    | `counter` |

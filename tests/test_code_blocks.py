@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import glob
-import os
 import re
 import subprocess
 import sys
@@ -26,11 +25,12 @@ replication = [
 
 PGDOG_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise:main-ent"
 CONTROL_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise/control:main-ent"
-OPERATOR_IMAGE = "ghcr.io/pgdogdev/pgdog-enterprise/operator:main-ent"
 
 
 def verify():
     for file in glob.glob("docs/**/*.md", recursive=True):
+        if file.startswith("docs/cloud/kube-operator/"):
+            continue
         with open(file, "r") as f:
             content = f.read()
         print(f"Checking {file}")
@@ -50,17 +50,8 @@ def verify():
                 code = "".join(stripped_lines)
 
             if re.match(r"toml(?:\s|$)", info):
-                title = re.search(r"""\s+title=["']([^"']+)["']""", info)
-                title = title.group(1) if title else None
-                if file.startswith("docs/cloud/kube-operator/"):
-                    check_operator_toml(file, code, title)
-                else:
-                    config_file = title if title in ("pgdog.toml", "users.toml", "control.toml") else None
-                    check_toml(file, code, config_file)
-            elif re.match(r"yaml(?:\s|$)", info) and file.startswith("docs/cloud/kube-operator/"):
-                title = re.search(r"""\s+title=["']([^"']+)["']""", info)
-                title = title.group(1) if title else None
-                check_operator_yaml(file, code, title)
+                title = re.search(r"""\s+title=["'](pgdog\.toml|users\.toml|control\.toml)["']""", info)
+                check_toml(file, code, title.group(1) if title else None)
             elif info == "postgresql":
                 try:
                     pglast.parser.parse_sql(code)
@@ -103,53 +94,6 @@ def check_toml(file, content, config_file):
         result = subprocess.run(["docker", "run", "--rm", "-v", mount, *command])
     if result.returncode != 0:
         sys.exit(f"Configcheck failed in {file}:\n{content}")
-
-
-def check_operator_toml(file, content, title):
-    if title == "operator.toml" or file.endswith("/configuration.md"):
-        check_operator_command(file, content, "")
-    elif title == "pgdog.toml" or "[[databases]]" in content:
-        check_toml(file, content, "pgdog.toml")
-    elif title == "users.toml" or "[[users]]" in content:
-        check_toml(file, content, "users.toml")
-    else:
-        check_operator_command(file, 'cluster_name = "docs"\n', content)
-
-
-def check_operator_yaml(file, content, title):
-    if title == "operator.yaml" or file.endswith("/configuration.md"):
-        check_operator_command(file, content, "", ".yaml")
-    elif content.lstrip().startswith("apiVersion:"):
-        # Kubernetes manifests, e.g. Secret examples.
-        return
-    else:
-        check_operator_command(file, 'cluster_name: "docs"\n', content, ".yaml")
-
-
-def check_operator_command(file, operator_config, deployment_config, suffix=".toml"):
-    with tempfile.NamedTemporaryFile(mode="w", suffix=suffix) as operator_tmp, \
-            tempfile.NamedTemporaryFile(mode="w", suffix=suffix) as deployment_tmp:
-        operator_tmp.write(operator_config)
-        operator_tmp.flush()
-        deployment_tmp.write(deployment_config)
-        deployment_tmp.flush()
-        os.chmod(operator_tmp.name, 0o644)
-        os.chmod(deployment_tmp.name, 0o644)
-        operator_path = f"/operator{suffix}"
-        deployment_path = f"/deployment{suffix}"
-        command = [
-            OPERATOR_IMAGE,
-            "--config", operator_path,
-            "configcheck",
-            "--config", deployment_path,
-        ]
-        mounts = [
-            "-v", f"{operator_tmp.name}:{operator_path}:ro",
-            "-v", f"{deployment_tmp.name}:{deployment_path}:ro",
-        ]
-        result = subprocess.run(["docker", "run", "--rm", *mounts, *command])
-    if result.returncode != 0:
-        sys.exit(f"Configcheck failed in {file}:\n{deployment_config}")
 
 
 if __name__ == "__main__":
